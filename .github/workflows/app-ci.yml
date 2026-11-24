@@ -22,6 +22,30 @@ permissions:
   contents: read
 
 jobs:
+  gitops-script-test:
+    name: GitOps Script Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Bash syntax
+        run: bash -n scripts/update-helm-image-tag.sh
+
+      - name: Test Helm image tag update
+        run: |
+          TEST_SHA="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+
+          bash scripts/update-helm-image-tag.sh "$TEST_SHA"
+
+          grep -q "tag: \"$TEST_SHA\"" \
+            linkticket-app-eks/helm/linkticket/values-dev.yaml
+
+          git diff -- linkticket-app-eks/helm/linkticket/values-dev.yaml
+
+          git diff --check
+
   django-test:
     name: Django Test
     runs-on: ubuntu-latest

@@ -1,6 +1,8 @@
 # 로컬 화면 확인(SQLite)에 필요한 최소 패키지.
-Django>=4.2,<5.0
-djangorestframework>=3.14
+# 3차(11/24): Django 4.2는 2026-04 지원 종료(보안 패치 없음) → 5.2 LTS(2028-04까지 지원)로 상향.
+# 4.2.30에서 pip-audit 9건 / DRF 3.17.2 3건 / Pillow 12.3.0 42건 → 아래 하한 버전에서 0건.
+Django>=5.2.19,<6.0
+djangorestframework>=3.18.3,<3.19   # 3.18은 Django 5.2 이상 필요
 redis>=5.0
 prometheus-client>=0.20,<1  # 3차: 비즈니스 메트릭(common/metrics.py)
 python-dotenv>=1.0    # .env 파일에서 DB_ENGINE=mysql 등 접속 정보를 읽어오는 용도
@@ -13,4 +15,4 @@ PyMySQL>=1.1
 # 운영(Ansible 배포, WAS Zone) 전환 시에는 mysqlclient로 교체 검토 — PyMySQL보다 빠르다.
 # mysqlclient>=2.2
 
-Pillow>=10.4,<13  # Validate locally uploaded NFT images
+Pillow>=13.0.0,<14  # Validate locally uploaded NFT images (12.x 취약점 42건 → 13.0.0에서 수정)

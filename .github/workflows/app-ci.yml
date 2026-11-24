@@ -1,0 +1,182 @@
+
+name: LINKTICKET App CI
+
+on:
+  pull_request:
+    paths:
+      - "linkticket-app-eks/**"
+      - "!linkticket-app-eks/helm/**"
+      - ".github/workflows/app-ci.yml"
+
+  push:
+    branches:
+      - main
+    paths:
+      - "linkticket-app-eks/**"
+      - "!linkticket-app-eks/helm/**"
+      - ".github/workflows/app-ci.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gitops-script-test:
+    name: GitOps Script Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Bash syntax
+        run: bash -n scripts/update-helm-image-tag.sh
+
+      - name: Test Helm image tag update
+        run: |
+          TEST_SHA="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+
+          bash scripts/update-helm-image-tag.sh "$TEST_SHA"
+
+          grep -q "tag: \"$TEST_SHA\"" \
+            linkticket-app-eks/helm/linkticket/values-dev.yaml
+
+          git diff -- linkticket-app-eks/helm/linkticket/values-dev.yaml
+
+          git diff --check
+
+  django-test:
+    name: Django Test
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: linkticket-app-eks
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: linkticket-app-eks/requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run Django EKS readiness tests
+        run: |
+          python manage.py test common.test_eks_readiness --settings=config.settings_schema_tests
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs: [django-test, gitops-script-test]
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./linkticket-app-eks
+          file: ./linkticket-app-eks/Dockerfile
+          push: false
+          load: true
+          build-args: |
+            PYTHON_VERSION=3.12
+          tags: linkticket-app:ci
+
+      - name: Scan Docker image with Trivy
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.64.1 image \
+            --format table \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            --ignore-unfixed \
+            linkticket-app:ci
+
+      - name: Configure AWS credentials
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::797260139437:role/linkticket-github-actions-ecr
+          aws-region: ap-northeast-2
+
+      - name: Login to Amazon ECR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Tag and push Docker image to ECR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_REPOSITORY: linkticket-app
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker tag linkticket-app:ci \
+            "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+
+          docker push \
+            "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+
+  gitops-pr:
+    name: GitOps Pull Request
+    runs-on: ubuntu-latest
+    needs: docker-build
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_GITOPS_PR == 'true'
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Update Helm image tag
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          bash scripts/update-helm-image-tag.sh "$IMAGE_TAG"
+
+          grep -Fq "tag: \"$IMAGE_TAG\"" \
+            linkticket-app-eks/helm/linkticket/values-dev.yaml
+
+      - name: Create or Update GitOps Pull Request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ github.token }}
+          branch: gitops/update-image-${{ github.sha }}
+          delete-branch: false
+          add-paths: |
+            linkticket-app-eks/helm/linkticket/values-dev.yaml
+          commit-message: "chore(gitops): update image tag to ${{ github.sha }}"
+          title: "chore(gitops): deploy image ${{ github.sha }}"
+          body: |
+            ## LINKTICKET GitOps Image Update
+
+            - ECR image tag: `${{ github.sha }}`
+            - Helm values: `linkticket-app-eks/helm/linkticket/values-dev.yaml`
+
+            Please review and merge to deploy through Argo CD.

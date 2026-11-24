@@ -1,0 +1,39 @@
+﻿apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-latest-tag
+  annotations:
+    policies.kyverno.io/title: Disallow Latest Image Tag
+    policies.kyverno.io/category: Security
+    policies.kyverno.io/description: Require explicitly tagged or digest-pinned container images and disallow latest.
+spec:
+  validationActions:
+    - Deny
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ""
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pods
+  validations:
+    - message: "Container images must use an explicit non-latest tag or a valid SHA256 digest."
+      expression: >-
+        object.spec.containers.all(container,
+          container.image.matches(".*@sha256:[a-f0-9]{64}$") ||
+          (
+            container.image.matches(".*:[^/:]+$") &&
+            !container.image.matches(".*:latest$")
+          )
+        ) &&
+        object.spec.?initContainers.orValue([]).all(container,
+          container.image.matches(".*@sha256:[a-f0-9]{64}$") ||
+          (
+            container.image.matches(".*:[^/:]+$") &&
+            !container.image.matches(".*:latest$")
+          )
+        )

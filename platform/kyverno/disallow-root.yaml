@@ -1,0 +1,40 @@
+﻿apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-root
+  annotations:
+    policies.kyverno.io/title: Disallow Root Containers
+    policies.kyverno.io/category: Security
+    policies.kyverno.io/description: Require pods and containers to run as non-root.
+spec:
+  validationActions:
+    - Deny
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ""
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pods
+  validations:
+    - message: "Pods and containers must not run as root."
+      expression: >-
+        has(object.spec.securityContext) &&
+        object.spec.securityContext.runAsNonRoot == true &&
+        object.spec.securityContext.?runAsUser.orValue(1) != 0 &&
+        object.spec.containers.all(container,
+          container.?securityContext.?runAsNonRoot.orValue(true) &&
+          container.?securityContext.?runAsUser.orValue(1) != 0
+        ) &&
+        object.spec.?initContainers.orValue([]).all(container,
+          container.?securityContext.?runAsNonRoot.orValue(true) &&
+          container.?securityContext.?runAsUser.orValue(1) != 0
+        ) &&
+        object.spec.?ephemeralContainers.orValue([]).all(container,
+          container.?securityContext.?runAsNonRoot.orValue(true) &&
+          container.?securityContext.?runAsUser.orValue(1) != 0
+        )

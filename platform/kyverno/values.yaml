@@ -1,0 +1,22 @@
+admissionController:
+  replicas: 1
+  autoscaling:
+    enabled: false
+
+backgroundController:
+  enabled: true
+
+cleanupController:
+  enabled: true
+
+reportsController:
+  enabled: true
+
+config:
+  webhooks:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values:
+            - kube-system

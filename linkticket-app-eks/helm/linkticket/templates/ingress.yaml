@@ -1,0 +1,41 @@
+{{- if .Values.ingress.enabled }}
+{{- $fullname := include "linkticket.fullname" . }}
+# ALB 경로 분기 (계획서의 /api/booking/* 는 코드에 없으므로 실제 경로 사용)
+#   booking 경로를 먼저, 마지막에 / → main. 헬스체크는 두 서비스 모두 /ready
+#   metrics(9102) 포트는 여기서 참조하지 않으므로 외부로 노출되지 않는다
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "linkticket.labels" (dict "root" $ "component" "") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    {{- with .Values.ingress.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - {{- with .Values.ingress.host }}
+      host: {{ . | quote }}
+      {{- end }}
+      http:
+        paths:
+          {{- range .Values.ingress.bookingPaths }}
+          - path: {{ .path | quote }}
+            pathType: {{ .pathType }}
+            backend:
+              service:
+                name: {{ $fullname }}-booking
+                port:
+                  name: http
+          {{- end }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $fullname }}-main
+                port:
+                  name: http
+{{- end }}

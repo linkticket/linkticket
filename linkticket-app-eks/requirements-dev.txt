@@ -1,0 +1,4 @@
+# 테스트 전용 (CI에서 설치). 런타임 이미지에는 넣지 않는다.
+-r requirements-eks.txt
+fakeredis[lua]>=2.20
+PyYAML>=6.0  # 라우팅 일치 테스트(helm values 파싱)

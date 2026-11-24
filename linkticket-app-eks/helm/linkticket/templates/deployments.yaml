@@ -1,0 +1,138 @@
+{{- $root := . }}
+{{- $fullname := include "linkticket.fullname" . }}
+{{- range $name, $c := .Values.components }}
+{{- if $c.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-{{ $name }}
+  labels:
+    {{- include "linkticket.labels" (dict "root" $root "component" $name) | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  {{- if not $c.autoscaling.enabled }}
+  replicas: {{ $c.replicas }}
+  {{- end }}
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      {{- include "linkticket.selectorLabels" (dict "root" $root "component" $name) | nindent 6 }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        {{- include "linkticket.labels" (dict "root" $root "component" $name) | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $root.Template.BasePath "/configmap.yaml") $root | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "linkticket.serviceAccountName" $root }}
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ $root.Values.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- toYaml $root.Values.podSecurityContext | nindent 8 }}
+      {{- if $root.Values.topologySpread.enabled }}
+      topologySpreadConstraints:
+        - maxSkew: {{ $root.Values.topologySpread.maxSkew }}
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "linkticket.selectorLabels" (dict "root" $root "component" $name) | nindent 14 }}
+        - maxSkew: {{ $root.Values.topologySpread.maxSkew }}
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "linkticket.selectorLabels" (dict "root" $root "component" $name) | nindent 14 }}
+      {{- end }}
+      {{- with $root.Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $root.Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: app
+          image: {{ include "linkticket.image" $root }}
+          imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $root.Values.ports.http }}
+              protocol: TCP
+            - name: metrics
+              containerPort: {{ $root.Values.ports.metrics }}
+              protocol: TCP
+          env:
+            - name: LINKTICKET_ROLE
+              value: {{ $name | quote }}
+            - name: GUNICORN_WORKERS
+              value: {{ $c.gunicornWorkers | quote }}
+            - name: DJANGO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $root.Values.secretNames.django }}
+                  key: DJANGO_SECRET_KEY
+            {{- if include "linkticket.needsRedis" (dict "root" $root "c" $c) }}
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $root.Values.secretNames.redis }}
+                  key: REDIS_URL
+            {{- end }}
+          envFrom:
+            - configMapRef:
+                name: {{ $fullname }}-config
+            # DB_HOST, DB_PORT, DB_NAME, DB_USER(ticket_app), DB_PASSWORD
+            - secretRef:
+                name: {{ $root.Values.secretNames.dbApp }}
+          startupProbe:
+            httpGet: {path: {{ $root.Values.probes.startup.path }}, port: http}
+            periodSeconds: {{ $root.Values.probes.startup.periodSeconds }}
+            failureThreshold: {{ $root.Values.probes.startup.failureThreshold }}
+            timeoutSeconds: {{ $root.Values.probes.startup.timeoutSeconds }}
+          livenessProbe:
+            httpGet: {path: {{ $root.Values.probes.liveness.path }}, port: http}
+            periodSeconds: {{ $root.Values.probes.liveness.periodSeconds }}
+            failureThreshold: {{ $root.Values.probes.liveness.failureThreshold }}
+            timeoutSeconds: {{ $root.Values.probes.liveness.timeoutSeconds }}
+          readinessProbe:
+            httpGet: {path: {{ $root.Values.probes.readiness.path }}, port: http}
+            periodSeconds: {{ $root.Values.probes.readiness.periodSeconds }}
+            failureThreshold: {{ $root.Values.probes.readiness.failureThreshold }}
+            timeoutSeconds: {{ $root.Values.probes.readiness.timeoutSeconds }}
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: {{ $root.Values.preStopSleepSeconds }}
+          resources:
+            {{- toYaml $c.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml $root.Values.containerSecurityContext | nindent 12 }}
+          volumeMounts:
+            # readOnlyRootFilesystem: 쓰기 필요한 곳만 마운트 (/tmp = Prometheus 멀티프로세스 파일 등)
+            - name: tmp
+              mountPath: /tmp
+            - name: media
+              mountPath: /app/media
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi
+        - name: media
+          {{- if eq $root.Values.media.type "pvc" }}
+          persistentVolumeClaim:
+            claimName: {{ required "media.claimName is required when media.type=pvc" $root.Values.media.claimName }}
+          {{- else }}
+          emptyDir:
+            sizeLimit: 1Gi
+          {{- end }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,41 @@
+# dev 환경 값 (Argo CD Application: namespace linkticket, valueFiles: values-dev.yaml)
+#   helm template linkticket helm/linkticket -n linkticket -f helm/linkticket/values-dev.yaml
+
+image:
+  repository: 797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-app   # 성민 님 ECR 확정 후 수정
+  tag: "initial"                                                                  # CI가 커밋 SHA로 갱신
+
+config:
+  # [1단계: 도메인·인증서 전] ALB 기본 주소(xxx.ap-northeast-2.elb.amazonaws.com, HTTP)로 동작 확인
+  #   앞에 점(.)을 붙이면 그 하위 도메인 전체 허용 (와일드카드 * 는 settings_eks가 거부)
+  DJANGO_ALLOWED_HOSTS: ".ap-northeast-2.elb.amazonaws.com"
+  CSRF_TRUSTED_ORIGINS: ""
+  SECURE_SSL_REDIRECT: "False"   # HTTPS 리스너가 없으므로 https 리다이렉트 끔
+  SECURE_COOKIES: "False"
+  # [2단계: 도메인·인증서 적용 후] 아래로 바꾸고 ingress.annotations에 인증서·443 리스너 추가
+  # DJANGO_ALLOWED_HOSTS: "linkticket.example.com"
+  # CSRF_TRUSTED_ORIGINS: "https://linkticket.example.com"
+  # SECURE_SSL_REDIRECT: "True"
+  # SECURE_COOKIES: "True"
+  SESSION_BACKEND: db            # 팀 합의 1번 확정
+
+externalSecrets:
+  storeRef:
+    kind: ClusterSecretStore
+    name: aws-secrets-manager                              # 태환 님 ClusterSecretStore 이름 확인
+  remoteKeys:
+    django: linkticket/dev/django
+    dbApp: linkticket/dev/db-app
+    redis: linkticket/dev/redis
+    # terraform output rds_master_secret_arn (dev/data)
+    dbMaster: "arn:aws:secretsmanager:ap-northeast-2:797260139437:secret:rds!db-fdfa5f8c-f3ae-4a06-8201-1e4bfcf0f583-GhmLw4"
+
+ingress:
+  host: ""                       # 1단계: 비움(ALB 주소로 접속) / 2단계: 도메인
+
+# 팀 합의 3번: 시스템 동작 확인 후 EFS로 전환 예정. 그 전까지는 파드별 임시 저장(emptyDir)
+#   → 업로드한 이미지는 업로드를 받은 main 파드에만 있고, 파드가 재시작되면 사라진다
+media:
+  type: emptyDir
+  # type: pvc
+  # claimName: linkticket-media   # EFS StorageClass(RWX)로 만든 PVC

@@ -1,0 +1,209 @@
+# LINKTICKET 3차 Helm values (기본값). 환경별 값은 values-dev.yaml에서 덮어쓴다.
+# 같은 이미지를 LINKTICKET_ROLE로 main / booking 두 Deployment로 띄운다.
+
+fullnameOverride: linkticket
+partOf: linkticket
+
+image:
+  # 성민 님 ECR 저장소 확정 후 values-dev.yaml에서 지정. CI가 tag를 커밋 SHA로 갱신한다.
+  repository: 797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-app
+  tag: "initial"          # latest 금지 (Kyverno 정책) - 템플릿에서 latest면 렌더링 실패
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  name: linkticket-app
+  annotations: {}          # 앱은 AWS API를 직접 호출하지 않는다(시크릿은 External Secrets가 주입) → IRSA 불필요
+
+# ---------------------------------------------------------------------------
+# 비밀이 아닌 환경 변수 (ConfigMap). 시크릿은 아래 externalSecrets에서 주입
+# ---------------------------------------------------------------------------
+config:
+  DB_ENGINE: mysql
+  DJANGO_ALLOWED_HOSTS: ""          # 필수: 서비스 도메인 (values-dev.yaml)
+  CSRF_TRUSTED_ORIGINS: ""          # 예: https://ticket.example.com
+  SESSION_BACKEND: db               # 팀 합의 1번: DB 저장 확정
+  NUM_PROXIES: "1"                  # ALB 1단
+  SECURE_SSL_REDIRECT: "True"
+  SECURE_COOKIES: "True"
+  HOLD_RATE_LIMIT_MAX_ATTEMPTS: "10"  # k6 정합성 테스트 때만 크게
+  LOG_LEVEL: INFO
+
+# ---------------------------------------------------------------------------
+# External Secrets (Secrets Manager → Kubernetes Secret)
+#   ClusterSecretStore 이름·apiVersion은 태환 님 설치값에 맞춘다
+# ---------------------------------------------------------------------------
+externalSecrets:
+  enabled: true
+  apiVersion: external-secrets.io/v1   # ESO 0.16 이하라면 external-secrets.io/v1beta1
+  storeRef:
+    kind: ClusterSecretStore
+    name: aws-secrets-manager
+  refreshInterval: 1h
+  remoteKeys:
+    django: linkticket/dev/django      # {DJANGO_SECRET_KEY}
+    dbApp: linkticket/dev/db-app       # {DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD}
+    redis: linkticket/dev/redis        # {REDIS_URL}
+    dbMaster: ""                       # RDS 관리 마스터 시크릿 ARN (terraform output rds_master_secret_arn) - Job 전용
+
+# 생성될 Kubernetes Secret 이름
+secretNames:
+  django: linkticket-django
+  dbApp: linkticket-db-app
+  redis: linkticket-redis
+  dbMaster: linkticket-db-master
+
+# ---------------------------------------------------------------------------
+# 서비스별 설정
+#   DB 연결 수 = 파드 수 × gunicornWorkers  (Django는 MySQL 커넥션 풀이 없음)
+#   최대: main 5×3 + booking 50×3 = 165 ≤ ticket_app MAX_USER_CONNECTIONS 200
+# ---------------------------------------------------------------------------
+components:
+  main:
+    enabled: true
+    replicas: 2
+    gunicornWorkers: 3
+    useRedis: false          # SESSION_BACKEND=db 이면 main은 Redis를 쓰지 않는다 (6.3절 2번)
+    resources:
+      requests: {cpu: 250m, memory: 256Mi}
+      limits: {memory: 512Mi}            # CPU limit은 두지 않는다(스로틀링으로 지연 시간 악화 방지)
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 5
+      targetCPUUtilizationPercentage: 70
+    pdb:
+      enabled: true
+      minAvailable: 1
+
+  booking:
+    enabled: true
+    replicas: 3
+    gunicornWorkers: 3
+    useRedis: true
+    resources:
+      requests: {cpu: 250m, memory: 256Mi}
+      limits: {memory: 512Mi}
+    autoscaling:
+      enabled: true
+      minReplicas: 3
+      maxReplicas: 50
+      targetCPUUtilizationPercentage: 60
+      # 티켓 오픈 스파이크: 빠르게 늘리고 천천히 줄인다 (계획서 6.2절: 3 → 목표 복제본 ≤ 3분)
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          selectPolicy: Max
+          policies:
+            - {type: Percent, value: 100, periodSeconds: 15}
+            - {type: Pods, value: 10, periodSeconds: 15}
+        scaleDown:
+          stabilizationWindowSeconds: 300
+          policies:
+            - {type: Percent, value: 20, periodSeconds: 60}
+    pdb:
+      enabled: true
+      minAvailable: 2
+
+# ---------------------------------------------------------------------------
+# 공통 파드 설정
+# ---------------------------------------------------------------------------
+ports:
+  http: 8000
+  metrics: 9102
+
+probes:
+  startup:   {path: /health, periodSeconds: 2, failureThreshold: 30, timeoutSeconds: 2}
+  liveness:  {path: /health, periodSeconds: 10, failureThreshold: 3, timeoutSeconds: 2}
+  readiness: {path: /ready, periodSeconds: 5, failureThreshold: 2, timeoutSeconds: 3}
+
+terminationGracePeriodSeconds: 30
+preStopSleepSeconds: 10     # ALB 타깃 등록 해제가 끝날 때까지 종료를 늦춰 롤링 배포 중 502 방지
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile: {type: RuntimeDefault}
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: {drop: ["ALL"]}
+
+topologySpread:
+  enabled: true             # AZ(2a/2c)·노드에 고르게 분산 → 4막 노드/AZ 장애 실증
+  maxSkew: 1
+
+media:
+  # 공연 이미지 업로드 시연 여부 팀 합의 전까지 emptyDir (파드마다 별도·재시작 시 삭제)
+  # EFS 사용 시: type: pvc, claimName: <PVC 이름>
+  type: emptyDir
+  claimName: ""
+
+nodeSelector: {}
+tolerations: []
+
+# ---------------------------------------------------------------------------
+# DB 초기화 Job (Argo CD Sync 훅, wave -1: ExternalSecret 다음, Deployment 이전)
+#   마스터 계정으로 ticket_app(DML 전용) 생성/갱신 → migrate
+# ---------------------------------------------------------------------------
+dbBootstrap:
+  enabled: true
+  appUserMaxConnections: 200
+  requireSsl: true
+  backoffLimit: 3
+  activeDeadlineSeconds: 900
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 512Mi}
+
+# ---------------------------------------------------------------------------
+# Prometheus (수빈 님 설정값)
+# ---------------------------------------------------------------------------
+serviceMonitor:
+  enabled: true
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+  path: /metrics
+  interval: 15s
+  scrapeTimeout: 10s
+
+# ---------------------------------------------------------------------------
+# Ingress (AWS Load Balancer Controller) - 성민 님과 annotation 확정
+#   booking 경로를 먼저 나열하고 마지막에 / → main (ALB 규칙은 나열 순서대로 평가)
+#   팀 합의 2번: 실제 API 경로 사용. 기준표 = config/url_split.py BOOKING_PATH_RULES
+#   (바꾸면 deploy/local/nginx.conf도 같이 바꿀 것. 어긋나면 RoutingConsistencyTests 실패)
+# ---------------------------------------------------------------------------
+ingress:
+  enabled: true
+  className: alb
+  host: ""                  # 도메인 확정 시 지정 (비우면 모든 Host)
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/healthcheck-path: /ready
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "10"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: "2"
+    alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=15
+    # alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    # alb.ingress.kubernetes.io/ssl-redirect: "443"
+    # alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:...
+    # alb.ingress.kubernetes.io/wafv2-acl-arn: arn:aws:wafv2:...   (2막 WAF)
+  bookingPaths:
+    - {path: "/api/schedules/*/seats/", pathType: ImplementationSpecific}
+    - {path: /api/seats, pathType: Prefix}
+    - {path: /api/reservations, pathType: Prefix}
+    - {path: /api/payments, pathType: Prefix}
+
+# ---------------------------------------------------------------------------
+# NetworkPolicy - 메트릭 수집 허용만 이 차트에 둔다(기본 off).
+# 전체 허용/차단 매트릭스(계획서 6.3절)는 태환·수빈 님 정책과 중복되지 않게 조율 후 켠다.
+# ---------------------------------------------------------------------------
+networkPolicy:
+  metricsIngress:
+    enabled: false
+    monitoringNamespace: monitoring

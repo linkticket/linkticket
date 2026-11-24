@@ -1,0 +1,25 @@
+{{- if .Values.networkPolicy.metricsIngress.enabled }}
+# 계획서 6.3절 6번: monitoring(Prometheus) → 앱 파드 9102/TCP 허용
+# default-deny ingress가 적용된 뒤에도 메트릭 수집이 끊기지 않도록 하는 허용 규칙만 담는다.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "linkticket.fullname" . }}-allow-metrics
+  labels:
+    {{- include "linkticket.labels" (dict "root" $ "component" "") | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: ["main", "booking"]
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.metricsIngress.monitoringNamespace }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.ports.metrics }}
+{{- end }}

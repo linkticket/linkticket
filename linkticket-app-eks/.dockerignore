@@ -1,0 +1,24 @@
+# 이미지에 들어가면 안 되는 것 (비밀값·대용량·불필요 파일)
+.git
+.gitignore
+**/__pycache__
+**/*.pyc
+.venv
+venv
+.env
+.env.*
+*.env
+deploy/local/app.env
+db.sqlite3
+media/
+staticfiles/
+loadtest/out/
+terraform/
+evidence/
+**/*.tfstate*
+**/*.tfvars
+**/tfplan
+Dockerfile
+.dockerignore
+docker-compose*.yml
+helm/

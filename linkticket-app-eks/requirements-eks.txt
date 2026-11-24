@@ -1,0 +1,6 @@
+# 3차 EKS 컨테이너 런타임 의존성 (Dockerfile에서 설치)
+-r requirements.txt
+gunicorn>=22.0,<24
+whitenoise>=6.6,<7
+# 메트릭 (9102/TCP /metrics, 멀티프로세스 모드)
+django-prometheus>=2.3,<3

@@ -1,0 +1,35 @@
+{{- if .Values.serviceMonitor.enabled }}
+# 수빈 님 설정값: ServiceMonitor는 monitoring 네임스페이스, release=kube-prometheus-stack 라벨,
+# 앱 Service(namespace linkticket)의 metrics(9102) 포트 /metrics 를 수집
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "linkticket.fullname" . }}-app
+  namespace: {{ .Values.serviceMonitor.namespace }}
+  labels:
+    {{- include "linkticket.labels" (dict "root" $ "component" "") | nindent 4 }}
+    {{- with .Values.serviceMonitor.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    # Prometheus Operator CRD가 아직 없을 때 Argo CD 동기화 전체가 실패하지 않도록
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  namespaceSelector:
+    matchNames:
+      - {{ .Release.Namespace }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: {{ .Values.partOf }}
+      linkticket.io/metrics: "enabled"
+  # Service의 app 라벨(main|booking)을 모든 시계열에 붙인다 → Grafana에서 서비스별 분리
+  targetLabels:
+    - app
+  endpoints:
+    - port: metrics
+      path: {{ .Values.serviceMonitor.path }}
+      scheme: http
+      interval: {{ .Values.serviceMonitor.interval }}
+      scrapeTimeout: {{ .Values.serviceMonitor.scrapeTimeout }}
+{{- end }}

@@ -1,0 +1,32 @@
+@"
+# ---- Terraform ----
+**/.terraform/
+*.tfstate
+*.tfstate.*
+**/tfplan
+*.tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+crash.log
+crash.*.log
+
+# ---- Python ----
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# ---- 비밀값·로컬 산출물 ----
+*.env
+.env.*
+!.env.example
+loadtest/out/
+rendered.yaml
+db.sqlite3
+
+# ---- OS/에디터 ----
+Thumbs.db
+.idea/
+.vscode/
+"@ | Set-Content -Encoding utf8 .gitignore

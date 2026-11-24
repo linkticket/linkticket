@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "linkticket.fullname" . }}-config
+  labels:
+    {{- include "linkticket.labels" (dict "root" $ "component" "") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+data:
+  {{- range $key, $value := .Values.config }}
+  {{ $key }}: {{ toString $value | quote }}
+  {{- end }}
+  PORT: {{ .Values.ports.http | quote }}
+  METRICS_PORT: {{ .Values.ports.metrics | quote }}

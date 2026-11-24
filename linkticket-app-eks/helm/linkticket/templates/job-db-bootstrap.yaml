@@ -1,0 +1,94 @@
+{{- if .Values.dbBootstrap.enabled }}
+{{- if not .Values.externalSecrets.remoteKeys.dbMaster }}
+{{- fail "externalSecrets.remoteKeys.dbMaster (RDS master secret ARN) is required when dbBootstrap.enabled=true" }}
+{{- end }}
+{{- $fullname := include "linkticket.fullname" . }}
+# DB 초기화 Job
+#   Argo CD Sync 훅, wave -1 → ExternalSecret·ConfigMap(-2) 다음, Deployment(0) 이전에 실행되고
+#   Job이 성공해야 앱 Deployment가 배포된다. 매 동기화마다 다시 실행되며 멱등이다.
+#   1) 마스터 계정으로 ticket_app(DML 전용, REQUIRE SSL, 접속 상한) 생성/갱신
+#   2) python manage.py migrate (DDL은 마스터 계정으로만)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $fullname }}-db-bootstrap
+  labels:
+    {{- include "linkticket.labels" (dict "root" $ "component" "db-bootstrap") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  backoffLimit: {{ .Values.dbBootstrap.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.dbBootstrap.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        {{- include "linkticket.labels" (dict "root" $ "component" "db-bootstrap") | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ include "linkticket.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: bootstrap
+          image: {{ include "linkticket.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "manage.py", "bootstrap_db"]
+          env:
+            - name: LINKTICKET_ROLE
+              value: "main"
+            - name: METRICS_ENABLED
+              value: "False"
+            - name: PROMETHEUS_MULTIPROC_DIR
+              value: ""
+            - name: DJANGO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secretNames.django }}
+                  key: DJANGO_SECRET_KEY
+            # 접속 계정 = RDS 마스터 (envFrom의 DB_USER/DB_PASSWORD 보다 env가 우선)
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secretNames.dbMaster }}
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secretNames.dbMaster }}
+                  key: password
+            # 만들 앱 계정 = linkticket/dev/db-app
+            - name: DB_APP_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secretNames.dbApp }}
+                  key: DB_USER
+            - name: DB_APP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secretNames.dbApp }}
+                  key: DB_PASSWORD
+            - name: DB_APP_MAX_CONNECTIONS
+              value: {{ .Values.dbBootstrap.appUserMaxConnections | quote }}
+            - name: DB_APP_REQUIRE_SSL
+              value: {{ .Values.dbBootstrap.requireSsl | quote }}
+          envFrom:
+            - configMapRef:
+                name: {{ $fullname }}-config
+            # DB_HOST, DB_PORT, DB_NAME
+            - secretRef:
+                name: {{ .Values.secretNames.dbApp }}
+          resources:
+            {{- toYaml .Values.dbBootstrap.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+{{- end }}

@@ -1,0 +1,8 @@
+apiVersion: v2
+name: linkticket
+description: LINKTICKET 3차 앱 (main-service / booking-service, 같은 이미지·역할 분리)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+maintainers:
+  - name: 선웅 (플랫폼 패키징 & 데이터 보안)

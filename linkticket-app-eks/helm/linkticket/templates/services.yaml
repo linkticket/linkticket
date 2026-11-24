@@ -1,0 +1,31 @@
+{{- $root := . }}
+{{- $fullname := include "linkticket.fullname" . }}
+{{- range $name, $c := .Values.components }}
+{{- if $c.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-{{ $name }}
+  labels:
+    {{- include "linkticket.labels" (dict "root" $root "component" $name) | nindent 4 }}
+    # ServiceMonitor 선택 라벨 (수빈 님 수집 대상)
+    linkticket.io/metrics: "enabled"
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "linkticket.selectorLabels" (dict "root" $root "component" $name) | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $root.Values.ports.http }}
+      targetPort: http
+      protocol: TCP
+    # 9102: Prometheus 전용. Ingress에 연결하지 않으므로 외부(ALB)로 노출되지 않는다
+    - name: metrics
+      port: {{ $root.Values.ports.metrics }}
+      targetPort: metrics
+      protocol: TCP
+{{- end }}
+{{- end }}

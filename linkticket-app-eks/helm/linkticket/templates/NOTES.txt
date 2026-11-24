@@ -1,0 +1,10 @@
+LINKTICKET {{ .Chart.AppVersion }} 배포됨 (namespace {{ .Release.Namespace }})
+
+확인
+  kubectl -n {{ .Release.Namespace }} get externalsecret,secret,job,deploy,hpa,pdb,svc,ingress
+  kubectl -n {{ .Release.Namespace }} logs job/{{ include "linkticket.fullname" . }}-db-bootstrap
+  kubectl -n {{ .Release.Namespace }} get ingress {{ include "linkticket.fullname" . }} -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
+
+메트릭(클러스터 내부 전용)
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "linkticket.fullname" . }}-booking {{ .Values.ports.metrics }}:{{ .Values.ports.metrics }}
+  curl -s localhost:{{ .Values.ports.metrics }}/metrics | grep linkticket_seat_hold

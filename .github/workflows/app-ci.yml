@@ -167,6 +167,7 @@ jobs:
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ github.token }}
+          base: main
           branch: gitops/update-image-${{ github.sha }}
           delete-branch: false
           add-paths: |

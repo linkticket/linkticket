@@ -29,7 +29,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PORT=8000
 
 # ca-certificates: ElastiCache(rediss://) 서버 인증서 검증용 시스템 CA
+# apt-get upgrade: 베이스 이미지 이후 나온 Debian 보안 패치 반영 (Trivy OS 취약점 대응)
 RUN apt-get update \
+ && apt-get upgrade -y \
  && apt-get install -y --no-install-recommends ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system --gid 10001 app \
@@ -39,6 +41,9 @@ RUN apt-get update \
 ADD --chmod=644 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /etc/ssl/rds/global-bundle.pem
 
 COPY --from=build /install /usr/local
+
+# 런타임에는 pip가 필요 없다 → 제거해 공격 표면과 Trivy 탐지 대상을 줄인다
+RUN python -m pip uninstall -y pip setuptools wheel 2>/dev/null || true
 
 WORKDIR /app
 COPY --chown=app:app . .

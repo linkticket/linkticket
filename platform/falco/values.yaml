@@ -1,0 +1,87 @@
+controller:
+  kind: daemonset
+
+driver:
+  enabled: true
+  kind: auto
+
+collectors:
+  enabled: true
+  kubernetes:
+    enabled: true
+
+falco:
+  priority: notice
+  json_output: true
+  time_format_iso_8601: true
+  stdout_output:
+    enabled: true
+  syslog_output:
+    enabled: false
+  log_stderr: true
+  log_syslog: false
+
+metrics:
+  enabled: true
+
+serviceMonitor:
+  create: true
+  labels:
+    release: kube-prometheus-stack
+  interval: 15s
+  path: /metrics
+  endpointPort: metrics
+
+falcosidekick:
+  enabled: false
+
+customRules:
+  linkticket-runtime.yaml: |-
+    - rule: LinkTicket Shell Spawned in Container
+      desc: Detect shell execution inside a container
+      condition: >
+        container.id != host and
+        evt.type in (execve, execveat) and
+        proc.name in (bash, sh, dash, zsh, ash)
+      output: >
+        Shell spawned inside container
+        (user=%user.name command=%proc.cmdline container=%container.name)
+      priority: WARNING
+      tags: [container, process, linkticket]
+
+    - rule: LinkTicket Sensitive File Read
+      desc: Detect reads of sensitive system files inside a container
+      condition: >
+        container.id != host and
+        evt.type in (open, openat, openat2) and
+        evt.is_open_read=true and
+        fd.name in (/etc/shadow, /etc/sudoers, /root/.ssh/authorized_keys)
+      output: >
+        Sensitive file read inside container
+        (user=%user.name file=%fd.name process=%proc.name container=%container.name)
+      priority: WARNING
+      tags: [container, filesystem, linkticket]
+
+    - rule: LinkTicket Package Manager Executed
+      desc: Detect package manager execution inside a container
+      condition: >
+        container.id != host and
+        evt.type in (execve, execveat) and
+        proc.name in (apt, apt-get, apk, yum, dnf, rpm, dpkg)
+      output: >
+        Package manager executed inside container
+        (user=%user.name command=%proc.cmdline container=%container.name)
+      priority: NOTICE
+      tags: [container, process, linkticket]
+
+    - rule: LinkTicket Network Utility Executed
+      desc: Detect netcat and socat execution inside a container
+      condition: >
+        container.id != host and
+        evt.type in (execve, execveat) and
+        proc.name in (nc, ncat, netcat, socat)
+      output: >
+        Network utility executed inside container
+        (user=%user.name command=%proc.cmdline container=%container.name)
+      priority: WARNING
+      tags: [container, network, linkticket]

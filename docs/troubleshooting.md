@@ -15,6 +15,8 @@
 | 7 | EKS | Kubernetes 1.31 연장 지원 요금 위험 | ✅ 해결 (태환) |
 | 8 | 로컬 환경 | Docker Desktop 엔진 시작 불가 (가상화) | ⏸ 진행 중 |
 | 9 | 협업 | 팀원 GitHub push 403 | ✅ 해결 |
+| 10 | 보안(CI) | Trivy HIGH/CRITICAL로 CI 실패 (Django 4.2 지원 종료 등) | ✅ 해결 (CI 재검증 통과) |
+| 11 | 배포 설정 | ESO 0.12.1 ↔ ExternalSecret apiVersion 불일치 (배포 전 발견) | ✅ 해결 |
 
 ---
 
@@ -229,3 +231,123 @@ Organization Settings → Member privileges → Base permissions를 **Write**로
 **교훈**
 - 저장소를 만들 때 팀원 권한까지 한 번에 설정한다.
 - 무료 플랜 Private 저장소는 main 브랜치 보호 규칙이 강제되지 않으므로 "브랜치 → PR → merge"를 팀 규칙으로 운영한다.
+
+---
+
+## 10. Trivy HIGH/CRITICAL로 CI 실패 (의존성 취약점)
+
+**증상**
+GitHub Actions에서 Django 테스트와 이미지 빌드는 성공했지만, Trivy 이미지 검사에서 HIGH/CRITICAL 취약점이 탐지되어 CI가 실패 처리됨. (성민 보고)
+
+**원인** (pip-audit로 확인, 총 54건)
+| 패키지 | 사용 버전 | 취약점 | 수정 버전 | 비고 |
+|---|---|---|---|---|
+| Django | 4.2.30 | 9건 | 5.2.15~5.2.17 | **4.2 LTS는 2026-04 지원 종료** → 앞으로도 패치 없음 |
+| djangorestframework | 3.17.2 | 3건 | 3.18.2 | 3.18은 Django 5.2 이상 필요 (4.2에 묶여 못 올라가던 상태) |
+| Pillow | 12.3.0 | 42건 | 13.0.0 | 요구사항 상한 `<13` 때문에 수정판 설치 불가 |
+
+**해결**
+- `requirements.txt`: `Django>=5.2.19,<6.0` (5.2 LTS, 2028-04까지 지원), `djangorestframework>=3.18.3,<3.19`, `Pillow>=13.0.0,<14`
+- `Dockerfile`: 런타임 이미지에 `apt-get upgrade -y`(Debian 보안 패치 반영), 런타임에 불필요한 `pip`·`setuptools`·`wheel` 제거
+- 함께 쓰는 라이브러리 호환성 확인: django-prometheus 2.5.0(Django 4.2~6.0), whitenoise 6.12.0(~6.0), DRF 3.18.3(5.2~6.1)
+
+**검증/증적**
+- 업그레이드 후 pip-audit: 직접·간접 의존성 전체 **0건**
+- 전체 테스트 79개: 실패 6건은 업그레이드 전과 **동일한 2차 NFT 테스트**(신규 실패 없음), 3차 핵심 25개 통과
+- `makemigrations --check` 변경 없음, Deprecation 경고 없음, EKS 설정(main/booking) 로드 정상, collectstatic 정상
+- 좌석 선점 100건 흐름(200 1건·409 99건), gunicorn + 메트릭 9102 정상
+- GitHub Actions 재검증 (성민, PR #4): Django EKS 핵심 테스트 PASS(13초) · Docker 이미지 빌드 PASS(26초) · **Trivy HIGH/CRITICAL PASS**(21초) · Build Job SUCCESS(1분 5초)
+
+**교훈**
+- "LTS"도 끝이 있다. 프레임워크 지원 종료일을 프로젝트 시작 시점에 확인한다.
+- 버전 상한(`<13`)은 호환성을 지키지만 보안 수정판까지 막는다. 상한은 메이저 버전 단위로 두고, 정기적으로 pip-audit/Trivy로 확인한다.
+
+---
+
+## 11. ESO 0.12.1 ↔ ExternalSecret apiVersion 불일치 (배포 전 발견)
+
+**증상 (팀원 간 설정 대조 중 발견)**
+태환 님 클러스터의 External Secrets Operator는 차트 `0.12.1`(API `external-secrets.io/v1beta1`)인데, 앱 Helm Chart의 ExternalSecret 기본 apiVersion은 `external-secrets.io/v1`이었다.
+
+**원인**
+ESO의 `v1` API는 0.16 이후 버전에만 있다. 그대로 배포했다면 `no matches for kind "ExternalSecret" in version "external-secrets.io/v1"`로 ExternalSecret 생성이 실패하고, sync wave 순서상 뒤에 오는 DB 초기화 Job(wave -1)과 앱 Deployment(wave 0)까지 모두 멈췄을 것이다.
+
+**해결**
+- `helm/linkticket/values-dev.yaml`: `externalSecrets.apiVersion: external-secrets.io/v1beta1` (ESO를 0.16 이상으로 올리면 `v1`로 변경)
+- 같은 대조 과정에서 플랫폼 YAML(`k8s/platform/`)에 같은 이름의 ExternalSecret이 중복 정의된 것도 발견 → 플랫폼 쪽 삭제, ExternalSecret은 앱 차트만 관리(ClusterSecretStore·ESO·IRSA는 플랫폼)
+- NetworkPolicy 대조: `default-deny-all`이 linkticket 네임스페이스에만 적용되는지, 앱 파드의 RDS 3306·DNS 53 허용이 있는지 확인 완료 (태환)
+
+**교훈**
+- 서로 다른 사람이 만든 차트·애드온은 "버전과 API"를 맞춰 봐야 한다. 클러스터가 뜨기 전에 인터페이스(이름·apiVersion·라벨·포트)를 문서로 대조하면 배포 당일 장애를 막을 수 있다.
+- 같은 리소스를 두 곳(앱 차트·플랫폼 YAML)에서 만들지 않는다. 리소스마다 소유자를 하나로 정한다.
+
+---
+
+## 12. 로컬 통합 환경: `/ready` 503 → migrate 실패 (Docker 복구 후 첫 실행)
+
+**증상**
+`docker compose up` 후 `/health`는 200인데 `/ready`가 main·booking 모두 `{"checks": {"db": "fail"}}` 503. MariaDB 사용자 목록에 앱 계정 `ticket_app`이 없었다.
+
+**원인 (2단계)**
+1. **실행 순서 누락**: MariaDB는 root만 만들고 앱 계정(DML 전용)은 `migrate`(=`bootstrap_db`, EKS DB 초기화 Job과 같은 명령)가 만든다. `migrate`가 별도 프로필이라 건너뛰고 앱만 띄울 수 있었고, 앱은 계정 없이도 기동해 겉보기엔 정상이었다.
+2. **migrate 자체 실패 (`exit 1`)**: `app.env`의 `PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus` 때문에 migrate가 DB 쿼리 지표를 기록하려다 `FileNotFoundError`로 종료. 이 디렉터리는 gunicorn 시작 훅(`on_starting`)만 만들기 때문에 gunicorn 없이 도는 관리 명령에는 없었다. (EKS Job은 처음부터 `METRICS_ENABLED=False`라 영향 없음)
+
+**해결**
+- `docker-compose.local.yml`: main·booking이 `migrate: service_completed_successfully`를 기다리도록 변경 → `up -d --build` 한 번으로 DB 준비 → 계정·스키마 → 앱 순서 보장 (EKS sync wave -1 → 0과 동일)
+- `docker-compose.local.yml`: migrate에 `METRICS_ENABLED=False`, `PROMETHEUS_MULTIPROC_DIR=""` (EKS Job과 동일)
+- `config/settings_eks.py`: 메트릭이 켜진 상태로 관리 명령(seed_loadtest 등)을 실행해도 디렉터리를 먼저 만들도록 방어 코드 추가
+- `common/health.py`: readiness 실패 로그에 DB 오류 코드 표시(`OperationalError(1045)` 등). 메시지 본문은 계정·호스트가 섞일 수 있어 남기지 않음
+
+**검증**
+- migrate `Exited (0)`, `ticket_app` 생성, `/ready` main 200(db ok)·booking 200(db ok, redis ok)
+- `/metrics` 출력, 컨테이너 사용자 `uid=10001(app)` (Non-root)
+- 테스트 27개 통과
+
+**교훈**
+- 초기화 작업과 앱 사이의 "순서"는 사람이 기억하게 두지 말고 설정(depends_on, sync wave)으로 강제한다.
+- liveness(`/health`)만 보면 장애를 놓친다. 의존성까지 확인하는 readiness를 함께 본다.
+- 같은 이미지를 웹 서버·일회성 명령 두 용도로 쓰면, 웹 서버 시작 훅에만 있는 준비 작업이 명령 쪽에서 빠질 수 있다.
+
+---
+
+## 13. 과부하 중 booking 파드 재시작 반복 → CrashLoopBackOff (로컬 HPA 실험에서 발견, 배포 전 수정)
+
+**증상**
+Docker Desktop Kubernetes에 EKS와 같은 차트를 올리고 booking 1개에 500 RPS를 걸자, 파드가 약 40~60초마다 재시작됐다. 5회 재시작 후 `CrashLoopBackOff`가 됐고, 요청 실패율은 55%, p95는 11초였다.
+
+**원인**
+- gunicorn sync 워커는 kubelet의 Probe 요청도 일반 요청과 **같은 대기열**에서 처리한다.
+- 과부하로 워커 2개가 모두 바쁘면 HTTP liveness(`/health`, timeout 2초)가 3회 연속 실패하고, kubelet이 "죽었다"고 판단해 컨테이너를 재시작한다.
+- 재시작하면 처리 중이던 요청이 모두 실패한다. 다시 떠도 여전히 과부하라 같은 일이 반복된다.
+- 파드가 여러 개인 EKS에서는 한 파드의 부하가 다른 파드로 몰려 **연쇄 재시작**으로 번질 수 있다.
+
+**해결** (`helm/linkticket/values.yaml`, `templates/deployments.yaml`)
+- liveness를 `tcpSocket`으로 변경했다. 워커가 바빠도 커널이 연결을 받아 주므로, "바쁨"을 "죽음"으로 오판하지 않는다. 멈춘 워커는 gunicorn master가 timeout(30초)으로 직접 교체한다.
+- readiness는 HTTP `/ready`(DB·Redis 확인)를 유지하고, timeout을 3초에서 5초로, 실패 허용을 2회에서 3회로 늘렸다.
+- startup은 HTTP `/health`를 유지했다.
+
+**검증**
+같은 부하(300 RPS)에서 재시작 0회. 실패율 55% → 32%(남은 실패는 파드 1개의 readiness 일시 이탈과 14번). HPA를 켜면 readiness 흔들림도 없어졌다.
+
+**교훈**
+- liveness는 "재시작해야만 고쳐지는 상태"만 감지해야 한다. 외부 의존성이나 부하 때문에 실패할 수 있는 검사를 liveness에 두면, 장애를 오히려 키운다.
+- 과부하 테스트는 성능 측정만이 아니라 **Probe 설계 검증**이기도 하다.
+
+---
+
+## 14. 로컬 부하 테스트 실패율 약 24% = PC 임시 포트 고갈 (앱 문제 아님)
+
+**증상**
+HPA를 켜서 지연시간은 정상(p95 23~44ms)인데 `http_req_failed`가 약 24%였다.
+
+**원인 분석**
+- k6에 상태 코드별 집계를 추가했더니, 실패 21,753건 중 **21,751건이 status 0**(응답 없이 연결 단계에서 실패)이었다. 500 응답은 2건뿐이었다.
+- 테스트 중 `(Get-NetTCPConnection -State TimeWait).Count`는 **18,321**이었다. Windows 임시 포트 범위(약 16,384개)를 넘은 값이다.
+- gunicorn sync 워커는 keep-alive를 지원하지 않는다. LoadBalancer를 통해 직결하면 요청마다 새 연결이 생기고(초당 약 250개), 닫힌 연결은 TIME_WAIT로 포트를 약 2분간 붙잡는다. 오전 compose 테스트는 nginx가 연결을 재사용했고 10초 만에 끝나서 이 문제가 드러나지 않았다.
+
+**결론**
+부하 발생기(PC) 쪽 한계다. A·B가 같은 조건이라 비교 결과는 유효하다. EKS에서는 k6와 ALB 사이 연결이 재사용되므로 재현 가능성은 낮다. 내일 같은 집계로 확인한다.
+
+**교훈**
+- 실패율만 보지 말고 **실패를 분류**해야 원인이 서버인지 클라이언트인지 가려진다.
+- 부하 발생기 자체가 병목이 될 수 있다. 큰 부하는 별도 발생기(EC2·k6-operator)에서 만든다(계획서 6.2).

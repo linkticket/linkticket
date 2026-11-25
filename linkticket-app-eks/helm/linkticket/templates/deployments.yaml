@@ -99,7 +99,12 @@ spec:
             failureThreshold: {{ $root.Values.probes.startup.failureThreshold }}
             timeoutSeconds: {{ $root.Values.probes.startup.timeoutSeconds }}
           livenessProbe:
+            {{- if eq ($root.Values.probes.liveness.type | default "http") "tcp" }}
+            # 과부하 때 sync 워커가 모두 바빠도 커널이 연결을 받아 주므로 "부하 = 재시작"이 되지 않는다
+            tcpSocket: {port: http}
+            {{- else }}
             httpGet: {path: {{ $root.Values.probes.liveness.path }}, port: http}
+            {{- end }}
             periodSeconds: {{ $root.Values.probes.liveness.periodSeconds }}
             failureThreshold: {{ $root.Values.probes.liveness.failureThreshold }}
             timeoutSeconds: {{ $root.Values.probes.liveness.timeoutSeconds }}

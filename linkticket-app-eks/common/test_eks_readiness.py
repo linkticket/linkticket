@@ -399,3 +399,20 @@ class RoutingConsistencyTests(SimpleTestCase):
                 main.resolve(url)
                 with self.assertRaises(Resolver404):
                     booking.resolve(url)
+
+
+class ReadinessErrorLabelTest(SimpleTestCase):
+    def test_db_error_code_is_logged_without_message(self):
+        from common.health import _error_label
+
+        class OperationalError(Exception):
+            pass
+
+        label = _error_label(OperationalError(1045, "Access denied for user 'ticket_app'@'10.0.16.5'"))
+        self.assertEqual(label, "OperationalError(1045)")
+        self.assertNotIn("ticket_app", label)
+
+    def test_error_without_code(self):
+        from common.health import _error_label
+
+        self.assertEqual(_error_label(TimeoutError("x")), "TimeoutError")

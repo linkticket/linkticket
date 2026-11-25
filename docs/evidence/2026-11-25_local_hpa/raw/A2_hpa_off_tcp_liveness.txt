@@ -1,0 +1,21 @@
+# 2026-11-25 ~13:05 KST — A-2. booking 1개 고정, liveness = TCP(수정 후), readiness timeout 5s·failure 3, PEAK 300 RPS
+  █ THRESHOLDS
+    hold_rate_limited             ✓ count=0
+    seat_hold p(95)<500           ✗ p(95)=9.55s
+    seat_hold p(99)<1000          ✗ p(99)=11.4s
+    seat_list p(95)<500           ✗ p(95)=9.56s
+    http_req_failed rate<0.01     ✗ rate=32.07%
+    http_req_duration..............: avg=3.28s p(50)=1.34s p(95)=9.55s p(99)=11.4s max=21.05s
+    http_reqs......................: 86166  239.34909/s
+    dropped_iterations.............: 2933   8.147191/s
+    vus_max........................: 2000   min=200 max=2000
+running (6m00.0s)
+
+PS> kubectl -n linkticket get pods -l app=booking -w   (RESTARTS 0 유지, readiness만 약 30초 주기로 0/1 ↔ 1/1)
+linkticket-booking-986776c8-2sndz   1/1     Running   0          25s
+linkticket-booking-986776c8-2sndz   0/1     Running   0          2m38s
+linkticket-booking-986776c8-2sndz   1/1     Running   0          2m48s
+linkticket-booking-986776c8-2sndz   0/1     Running   0          3m13s
+linkticket-booking-986776c8-2sndz   1/1     Running   0          3m25s
+...
+linkticket-booking-986776c8-2sndz   1/1     Running   0          6m23s

@@ -24,6 +24,9 @@ const holdConflict = new Counter('hold_conflict');
 const holdRateLimited = new Counter('hold_rate_limited');
 const serverError = new Counter('server_error_5xx');
 
+// 409(이미 선점됨)는 의도한 거절이므로 http_req_failed에서 제외 → 증적에서 '실패 99%'로 오해되지 않게
+http.setResponseCallback(http.expectedStatuses(200, 409));
+
 export const options = {
   scenarios: {
     same_seat_race: {

@@ -62,3 +62,10 @@ spec:
           serviceAccountRef:
             name: external-secrets
             namespace: external-secrets
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: linkticket-security
+  labels:
+    name: linkticket-security

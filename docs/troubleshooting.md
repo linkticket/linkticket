@@ -351,3 +351,72 @@ HPA를 켜서 지연시간은 정상(p95 23~44ms)인데 `http_req_failed`가 약
 **교훈**
 - 실패율만 보지 말고 **실패를 분류**해야 원인이 서버인지 클라이언트인지 가려진다.
 - 부하 발생기 자체가 병목이 될 수 있다. 큰 부하는 별도 발생기(EC2·k6-operator)에서 만든다(계획서 6.2).
+
+---
+
+## 15. Kyverno 사전 검사가 "0건 적용"으로 통과처럼 보임 (CLI 버전 ≠ 정책 API 버전)
+
+**증상**
+앱 차트 렌더링 결과에 수빈 님 정책 3종을 Kyverno CLI로 돌렸더니 `Applying 0 policy rule(s) to 17 resource(s)`, `pass: 0, fail: 0`. 실패가 0이라 통과처럼 보였다.
+
+**원인**
+- 정책이 `policies.kyverno.io/v1` `ValidatingPolicy`(Kyverno 1.17 이상의 CEL 기반 새 형식)인데, 처음 쓴 CLI가 1.13이라 이 형식을 정책으로 인식하지 못했다.
+- 추가로 PowerShell 5의 파이프(`helm template | Out-File`)가 한글 주석이 든 출력을 다시 인코딩해 `yaml: control characters are not allowed` 오류가 났다.
+- CLI 1.17로 바꾼 뒤에는 ExternalSecret(CRD)을 몰라서 `no matches for kind "ExternalSecret"`로 중단됐다.
+
+**해결**
+- `helm template ... --output-dir rendered`로 helm이 UTF-8 파일을 직접 쓰게 함
+- Docker로 CLI 실행: `ghcr.io/kyverno/kyverno-cli:v1.17.1`
+- 정책 대상(Pod를 만드는 리소스)인 `deployments.yaml`, `job-db-bootstrap.yaml`만 `--resource`로 지정
+- 결과 `pass: 9, fail: 0, skip: 0` (정책 3 × 리소스 3, autogen으로 Deployment·Job에도 적용됨) → `docs/evidence/20261125-kyverno-precheck.txt`
+- 클러스터 Kyverno가 1.20.0(차트 3.10.0)으로 1.17 이상임을 수빈 님과 확인
+
+**교훈**
+- "fail 0"은 "검사함"이 아니다. **적용된 규칙 수와 skip 수**를 함께 본다.
+- 정책 도구도 API 버전이 있다. 검사 도구 버전을 클러스터에 설치할 버전에 맞춘다 (11번 ESO apiVersion과 같은 유형).
+
+---
+
+## 16. Argo CD Deploy Key 등록 불가: "Disabled by linkticket" (조직 정책)
+
+**증상**
+저장소 Settings → Deploy keys에 "Disabled by linkticket"가 표시되고 키를 추가할 수 없었다. 성민 님(Write 권한)은 Deploy Key 조회 API에서 404를 받았다.
+
+**원인**
+- 조직(linkticket) 설정에서 저장소 Deploy Key 사용이 꺼져 있었다.
+- Deploy Key 관리는 저장소 Admin 권한이 필요해서 Write 권한으로는 조회·등록이 모두 불가(404).
+
+**해결**
+- 조직 Owner(선웅)가 Organization Settings → Repository → General에서 Deploy keys 허용
+- 성민 님이 자기 PC에서 ed25519 키 쌍 생성 → **공개키만** 전달 → 선웅이 `argocd-linkticket-dev`로 **Read-only**(write access 해제) 등록
+- 지문(`SHA256:Da4MfRvJ/...`)으로 전달 중 변조 여부 대조 요청
+- Deploy Key는 SSH라 Application·AppProject·repository Secret의 repoURL을 `git@github.com:linkticket/linkticket.git`으로 통일
+
+**교훈**
+- 개인키는 만든 사람의 PC를 떠나지 않게 한다. 등록자에게는 공개키만 넘긴다.
+- 조직 정책을 풀면 조직 전체에 적용된다. GitHub App으로 옮길 때 다시 끈다(GitHub도 Deploy Key 대신 App을 권장).
+
+---
+
+## 17. Terraform 밖에서 만든 시크릿 (AWS 기본 키 암호화) → import로 편입·KMS 전환
+
+**증상**
+data 계층에 Argo CD 키 보관 시크릿(`linkticket/dev/argocd-repo`)을 추가하려고 plan까지 했는데, 같은 시각 성민 님이 `linkticket/dev/argocd-repo-key`를 콘솔/CLI로 이미 만들어 값을 넣어 둔 상태였다. 암호화 키는 `None`(AWS 관리형 `aws/secretsmanager`).
+
+**위험**
+- 그대로 apply했다면 시크릿이 두 개가 되고, ExternalSecret이 어느 쪽을 보는지 혼란
+- 수동 생성 리소스는 암호화 키·설명·태그 변경 이력이 코드에 남지 않고, 다른 시크릿과 기준(데이터 KMS 키)이 다름
+
+**해결**
+1. apply 중단, `list-secrets`로 실제 이름·KMS 확인
+2. Terraform 리소스 이름을 기존 시크릿(`argocd-repo-key`)에 맞추고, 중복 ExternalSecret 매니페스트는 제거(성민 님 `repository-externalsecret.yaml` 사용)
+3. 코드를 main에 먼저 머지 → main에서 `terraform import module.data.aws_secretsmanager_secret.argocd_repo <ARN>`
+4. plan: `0 to add, 1 to change(in-place), 0 to destroy` (kms_key_id → 데이터 키, 설명, 태그) 확인 후 apply
+5. `describe-secret`로 KMS 키 전환·`AWSCURRENT` 유지 확인, 재plan `No changes`
+- 값(secret_version)은 Terraform으로 관리하지 않는다 → 개인키가 tfstate·git에 남지 않음
+- Secrets Manager는 KMS 키를 바꾸면 AWSCURRENT·AWSPENDING·AWSPREVIOUS를 새 키로 재암호화하므로 값 재입력 불필요
+
+**교훈**
+- 공유 계층(dev/data)에 리소스를 추가하기 전에 **같은 목적의 리소스가 이미 있는지** 확인한다.
+- 수동으로 생긴 리소스는 지우고 다시 만들지 말고 import로 가져온다. plan에서 `-/+`(재생성)가 없는지 반드시 본다.
+- apply는 코드가 main에 머지된 뒤 main에서 한다(코드와 공용 tfstate 불일치 방지).

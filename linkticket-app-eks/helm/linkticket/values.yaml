@@ -112,10 +112,15 @@ ports:
   http: 8000
   metrics: 9102
 
+# liveness는 TCP: gunicorn sync 워커는 Probe 요청도 일반 요청과 같은 대기열에서 처리한다.
+#   HTTP liveness면 과부하로 응답이 늦을 때 kubelet이 "죽었다"고 판단해 컨테이너를 재시작하고,
+#   처리 중이던 요청이 모두 실패하며 남은 파드에 부하가 몰린다(로컬 HPA 실험에서 CrashLoopBackOff로 재현).
+#   멈춘 워커는 gunicorn master가 timeout(30초)으로 직접 교체하므로, liveness는 master(포트)가 살아 있는지만 본다.
+# readiness는 HTTP(/ready, DB·Redis 확인) 유지, 순간 지연에 트래픽에서 빠지지 않도록 여유를 둔다.
 probes:
   startup:   {path: /health, periodSeconds: 2, failureThreshold: 30, timeoutSeconds: 2}
-  liveness:  {path: /health, periodSeconds: 10, failureThreshold: 3, timeoutSeconds: 2}
-  readiness: {path: /ready, periodSeconds: 5, failureThreshold: 2, timeoutSeconds: 3}
+  liveness:  {type: tcp, path: /health, periodSeconds: 10, failureThreshold: 3, timeoutSeconds: 2}
+  readiness: {path: /ready, periodSeconds: 5, failureThreshold: 3, timeoutSeconds: 5}
 
 terminationGracePeriodSeconds: 30
 preStopSleepSeconds: 10     # ALB 타깃 등록 해제가 끝날 때까지 종료를 늦춰 롤링 배포 중 502 방지

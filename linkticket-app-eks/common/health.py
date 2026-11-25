@@ -19,6 +19,16 @@ LIVENESS_PATHS = ("/health", "/healthz")
 READINESS_PATHS = ("/ready", "/readyz")
 
 
+def _error_label(exc):
+    """로그용 오류 표시: 클래스 이름 + DB 오류 코드(숫자)만. 메시지 본문은 호스트·계정명이 섞일 수 있어 남기지 않는다.
+
+    예) OperationalError(1045) = 계정·비밀번호 불일치, (1049) = DB 없음, (2003) = 접속 불가(네트워크·SG),
+        (3159) = TLS 필수인데 평문 접속, (1226) = MAX_USER_CONNECTIONS 초과
+    """
+    code = exc.args[0] if exc.args and isinstance(exc.args[0], int) else None
+    return f"{exc.__class__.__name__}({code})" if code is not None else exc.__class__.__name__
+
+
 def _check_db():
     with connection.cursor() as cursor:
         cursor.execute("SELECT 1")
@@ -52,7 +62,7 @@ class HealthCheckMiddleware:
             _check_db()
             checks["db"] = "ok"
         except Exception as exc:  # noqa: BLE001 - 어떤 DB 오류든 not ready
-            logger.warning("readiness db check failed: %s", exc.__class__.__name__)
+            logger.warning("readiness db check failed: %s", _error_label(exc))
             checks["db"] = "fail"
             healthy = False
 
@@ -61,7 +71,7 @@ class HealthCheckMiddleware:
                 _check_redis()
                 checks["redis"] = "ok"
             except Exception as exc:  # noqa: BLE001
-                logger.warning("readiness redis check failed: %s", exc.__class__.__name__)
+                logger.warning("readiness redis check failed: %s", _error_label(exc))
                 checks["redis"] = "fail"
                 healthy = False
 

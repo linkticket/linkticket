@@ -1,0 +1,60 @@
+# 로컬 HPA 실험용 값 (Docker Desktop 내장 Kubernetes, 단일 노드)
+#   helm upgrade --install linkticket helm/linkticket -n linkticket --create-namespace -f helm/linkticket/values-local.yaml
+#
+# 구성
+#   - 이미지: docker compose로 빌드한 linkticket-app:local 을 그대로 사용 (레지스트리 없음)
+#   - DB·Redis: docker compose의 mariadb·redis를 host.docker.internal 로 공유
+#     (앱 계정 ticket_app·테이블·seed 데이터·세션이 이미 있으므로 DB 초기화 Job은 끈다)
+#   - 시크릿: External Secrets 대신 kubectl로 직접 만든 Secret (deploy/local/k8s/README.md)
+#   - AWS 전용 리소스(Ingress=ALB, ServiceMonitor, ExternalSecret)는 끈다
+#   - booking만 HPA로 1 → maxReplicas 확장. PC 한 대 안에서 돌기 때문에 maxReplicas는 CPU 코어 수에 맞춘다
+
+image:
+  repository: linkticket-app
+  tag: "local"
+  pullPolicy: Never          # 로컬 이미지만 사용 (없으면 ErrImageNeverPull → compose로 먼저 빌드)
+
+config:
+  DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1"
+  CSRF_TRUSTED_ORIGINS: "http://localhost:8090"
+  SECURE_SSL_REDIRECT: "False"
+  SECURE_COOKIES: "False"
+  NUM_PROXIES: "0"                         # 앞단 프록시 없음 (LoadBalancer → 파드 직접)
+  HOLD_RATE_LIMIT_MAX_ATTEMPTS: "100000"   # k6 출발지 IP가 하나
+  DB_SSL_CA: ""                            # 로컬 MariaDB는 TLS 없음 (이미지 기본값인 RDS CA 경로를 비움)
+  DB_SSL_REQUIRED: "False"
+
+externalSecrets:
+  enabled: false
+
+dbBootstrap:
+  enabled: false
+
+serviceMonitor:
+  enabled: false
+
+ingress:
+  enabled: false
+
+topologySpread:
+  enabled: false             # 단일 노드
+
+components:
+  main:
+    replicas: 1
+    gunicornWorkers: 2
+    autoscaling:
+      enabled: false
+    pdb:
+      enabled: false
+
+  booking:
+    replicas: 1
+    gunicornWorkers: 2       # compose 기준값(워커 2개)과 같은 조건으로 비교
+    autoscaling:
+      enabled: true
+      minReplicas: 1
+      maxReplicas: 3         # PC 코어 수에 맞게 조정: (코어 수 - 2) ÷ 2
+      targetCPUUtilizationPercentage: 60
+    pdb:
+      enabled: false

@@ -1,0 +1,22 @@
+# 2026-11-25 ~11:40 KST — A-1. booking 1개 고정(HPA 삭제), liveness = HTTP /health, PEAK 500 RPS (booking_sustained.js)
+  █ THRESHOLDS
+    hold_rate_limited             ✓ count=0
+    hold_success                  ✗ 'count<=500' count=997   ← 선점 TTL(300초) 경과 후 재선점. 이후 스크립트에서 이 기준 제거
+    seat_hold p(95)<500           ✗ p(95)=11.01s
+    seat_hold p(99)<1000          ✗ p(99)=11.62s
+    seat_list p(95)<500           ✗ p(95)=11.01s
+    http_req_failed rate<0.01     ✗ rate=54.98%
+    http_reqs......................: 128567 345.159892/s
+    dropped_iterations.............: 19932  53.510831/s
+    vus_max........................: 2000   min=200 max=2000
+running (6m12.5s)
+
+PS> kubectl -n linkticket get pods -l app=booking -w   (발췌)
+linkticket-booking-7d9d4d89fc-wq25v   1/1     Running   0             2m5s
+linkticket-booking-7d9d4d89fc-wq25v   0/1     Running   0             3m52s
+linkticket-booking-7d9d4d89fc-wq25v   0/1     Running   1 (0s ago)    4m13s
+linkticket-booking-7d9d4d89fc-wq25v   0/1     Running   2 (0s ago)    4m53s
+linkticket-booking-7d9d4d89fc-wq25v   0/1     Running   3 (0s ago)    6m3s
+linkticket-booking-7d9d4d89fc-wq25v   0/1     Running   4 (0s ago)    7m13s
+linkticket-booking-7d9d4d89fc-wq25v   0/1     Running   5 (0s ago)    7m53s
+linkticket-booking-7d9d4d89fc-wq25v   0/1     CrashLoopBackOff   5 (0s ago)    8m33s

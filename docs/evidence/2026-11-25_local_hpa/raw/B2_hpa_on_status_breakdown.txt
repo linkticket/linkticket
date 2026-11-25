@@ -1,0 +1,31 @@
+# 2026-11-25 ~13:27 KST — B-2. B-1과 같은 조건 재실행 + 실패 원인 분류 (시작 시 이미 3개: scaleDown 안정화 300초)
+  █ THRESHOLDS
+    hold_rate_limited             ✓ count=0
+    seat_hold p(95)<500           ✓ p(95)=23.19ms
+    seat_hold p(99)<1000          ✓ p(99)=76.91ms
+    seat_list p(95)<500           ✓ p(95)=32.24ms
+    http_req_failed rate<0.01     ✗ rate=24.41%
+    http_reqs{status:0}           count=21751   ← 연결 단계 실패 (응답 없음)
+    http_reqs{status:400/403/404} count=0
+    http_reqs{status:500}         count=2
+    http_reqs{status:502/503}     count=0
+    conn_error.....................: 21751
+    server_error_5xx...............: 2
+    http_req_duration..............: avg=13.29ms p(50)=11.41ms p(95)=27.84ms p(99)=80.95ms max=649.42ms
+    http_reqs......................: 89099  247.497203/s
+    vus_max........................: 200    min=200 max=200
+running (6m00.0s)
+
+PS> (Get-NetTCPConnection -State TimeWait).Count      # 실행 중
+18321
+
+PS> kubectl -n linkticket get hpa linkticket-booking -w
+cpu: 0%/60%     3   10m
+cpu: 50%/60%    3   12m
+cpu: 276%/60%   3   13m
+cpu: 52%/60%    3   14m
+cpu: 284%/60%   3   15m
+cpu: 54%/60%    3   16m
+cpu: 277%/60%   3   17m
+
+PS> kubectl -n linkticket get pods -l app=booking   (3개 모두 RESTARTS 0)

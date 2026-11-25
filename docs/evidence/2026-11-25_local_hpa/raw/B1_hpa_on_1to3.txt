@@ -1,0 +1,32 @@
+# 2026-11-25 ~13:15 KST — B-1. HPA 켬(min 1, max 3, CPU 60%), PEAK 300 RPS, booking 1개에서 시작
+  █ THRESHOLDS
+    hold_rate_limited             ✓ count=0
+    seat_hold p(95)<500           ✓ p(95)=43.83ms
+    seat_hold p(99)<1000          ✓ p(99)=968.28ms
+    seat_list p(95)<500           ✓ p(95)=55.02ms
+    http_req_failed rate<0.01     ✗ rate=24.54%   ← 원인: PC 연결 포트 고갈(B-2에서 확인)
+    http_req_duration..............: avg=31.92ms p(50)=11.46ms p(95)=49.9ms p(99)=1s max=1.69s
+    http_reqs......................: 89014  247.2609/s
+    dropped_iterations.............: 85     0.236111/s
+    vus_max........................: 271    min=200 max=271
+running (6m00.0s)
+
+PS> kubectl -n linkticket get hpa linkticket-booking -w
+TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+cpu: <unknown>/60%   1         3         0          25s
+cpu: 0%/60%          1         3         1          60s
+cpu: 361%/60%        1         3         1          2m
+cpu: 319%/60%        1         3         3          3m
+cpu: 125%/60%        1         3         3          4m
+cpu: 320%/60%        1         3         3          5m
+cpu: 130%/60%        1         3         3          6m
+cpu: 88%/60%         1         3         3          7m
+
+PS> kubectl -n linkticket get pods -l app=booking -w
+linkticket-booking-986776c8-2sndz   1/1     Running             0          8m26s
+linkticket-booking-986776c8-qxt5j   0/1     Pending             0          0s
+linkticket-booking-986776c8-qmdzn   0/1     Pending             0          0s
+linkticket-booking-986776c8-qmdzn   0/1     ContainerCreating   0          0s
+linkticket-booking-986776c8-qmdzn   0/1     Running             0          1s
+linkticket-booking-986776c8-qmdzn   1/1     Running             0          3s
+linkticket-booking-986776c8-qxt5j   1/1     Running             0          3s

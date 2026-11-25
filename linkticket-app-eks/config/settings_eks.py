@@ -166,6 +166,11 @@ if METRICS_ENABLED:
     if not BUILD_PHASE:
         DATABASES["default"]["ENGINE"] = "django_prometheus.db.backends.mysql"  # noqa: F405
     PROMETHEUS_EXPORT_MIGRATIONS = False
+    # 멀티프로세스 디렉터리는 gunicorn(on_starting)이 만든다. gunicorn 없이 실행되는 관리 명령
+    # (migrate·seed_loadtest 등)은 DB 쿼리 지표를 기록하다 디렉터리가 없어 FileNotFoundError로 죽으므로 미리 만든다.
+    _prom_dir = os.environ.get("PROMETHEUS_MULTIPROC_DIR", "").strip()
+    if _prom_dir and not BUILD_PHASE:
+        os.makedirs(_prom_dir, exist_ok=True)
 
 # ---------------------------------------------------------------------------
 # 로그: 컨테이너 stdout (Loki가 수집)

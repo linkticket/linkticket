@@ -66,3 +66,11 @@ output "rds_security_group_id" {
 output "redis_security_group_id" {
   value = module.data.redis_security_group_id
 }
+
+output "argocd_repo_secret_arn" {
+  value = module.data.argocd_repo_secret_arn
+}
+
+output "argocd_repo_secret_name" {
+  value = module.data.argocd_repo_secret_name
+}

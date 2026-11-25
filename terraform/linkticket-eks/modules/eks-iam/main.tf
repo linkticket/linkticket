@@ -39,11 +39,6 @@ data "aws_iam_policy_document" "eso_assume" {
 }
 
 # 2. External Secrets Operator (ESO) IRSA
-resource "aws_iam_role" "eso" {
-  name               = "${local.name_prefix}-eso-role"
-  assume_role_policy = data.aws_iam_policy_document.eso_assume.json
-}
-
 resource "aws_iam_role_policy" "eso" {
   name = "${local.name_prefix}-eso-policy"
   role = aws_iam_role.eso.id
@@ -67,6 +62,16 @@ resource "aws_iam_role_policy" "eso" {
           "arn:aws:secretsmanager:ap-northeast-2:797260139437:secret:linkticket/dev/redis-9YzqS5",
           "arn:aws:secretsmanager:ap-northeast-2:797260139437:secret:linkticket/dev/django-UWjj23",
           "arn:aws:secretsmanager:ap-northeast-2:797260139437:secret:rds!db-fdfa5f8c-f3ae-4a06-8201-1e4bfcf0f583-GhmLw4"
+        ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue",
+          "secretsmanager:DescribeSecret"
+        ]
+        Resource = [
+          "arn:aws:secretsmanager:ap-northeast-2:797260139437:secret:linkticket/dev/argocd-repo-key-??????"
         ]
       },
       {

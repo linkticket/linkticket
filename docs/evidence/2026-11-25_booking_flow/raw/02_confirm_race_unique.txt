@@ -1,0 +1,14 @@
+# 2026-11-25 ~14:32 KST — booking_flow.js SCENARIO=confirm_race (50쌍, SEAT_HOLD_TTL_SECONDS=5)
+# 쌍마다: A 선점·예매(0초) → 선점 만료(5초) → B 같은 좌석 선점·예매(7초) → A·B 동시 결제(10초)
+PS> k6 run -e BASE_URL=http://localhost:8080 -e SESSIONS=../out/sessions.json -e SCENARIO=confirm_race -e PAIRS=50 -e HOLD_TTL=5 booking_flow.js
+  █ THRESHOLDS
+    hold_rate_limited   ✓ 'count==0'  count=0
+    race_paid           ✓ 'count==50' count=50
+    race_rejected       ✓ 'count==50' count=50
+    race_setup_ok       ✓ 'count==50' count=50
+    server_error_5xx    ✓ 'count==0'  count=0
+  █ TOTAL RESULTS
+    HTTP
+    http_req_duration..............: avg=123.75ms p(50)=116.31ms p(95)=256.19ms p(99)=279.05ms max=283.32ms
+    http_req_failed................: 0.00%  0 out of 300
+running (0m10.3s), 000/100 VUs, 100 complete and 0 interrupted iterations

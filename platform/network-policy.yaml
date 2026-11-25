@@ -1,0 +1,188 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: linkticket
+---
+# 1. 기본 전체 차단 (Default Deny All Ingress & Egress)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: linkticket
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+# 2. 공통 Egress (CoreDNS 조회 + 외부 HTTPS API 호출 허용, 내부 VPC 대역 접근 차단)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-common-egress
+  namespace: linkticket
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443
+---
+# 3. main-service 정책 (ALB 인바운드 + booking 통신 + MariaDB 3306)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: main-service-policy
+  namespace: linkticket
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: ["main", "main-service"]
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 10.0.1.0/24
+        - ipBlock:
+            cidr: 10.0.2.0/24
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["booking", "booking-service"]
+      ports:
+        - protocol: TCP
+          port: 8000
+  egress:
+    - to:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["booking", "booking-service"]
+      ports:
+        - protocol: TCP
+          port: 8000
+    - to:
+        - ipBlock:
+            cidr: 10.0.31.0/24
+        - ipBlock:
+            cidr: 10.0.32.0/24
+      ports:
+        - protocol: TCP
+          port: 3306
+---
+# 4. booking-service 정책 (ALB/main 인바운드 + MariaDB 3306 + Redis 6379)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: booking-service-policy
+  namespace: linkticket
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: ["booking", "booking-service"]
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 10.0.1.0/24
+        - ipBlock:
+            cidr: 10.0.2.0/24
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["main", "main-service"]
+      ports:
+        - protocol: TCP
+          port: 8000
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 10.0.31.0/24
+        - ipBlock:
+            cidr: 10.0.32.0/24
+      ports:
+        - protocol: TCP
+          port: 3306
+    - to:
+        - ipBlock:
+            cidr: 10.0.41.0/24
+        - ipBlock:
+            cidr: 10.0.42.0/24
+      ports:
+        - protocol: TCP
+          port: 6379
+---
+# 5. Prometheus 메트릭 수집 전용 정책 (monitoring NS -> app=main, app=booking TCP 9102만 허용)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-metrics
+  namespace: linkticket
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: ["main", "booking", "main-service", "booking-service"]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 9102
+---
+# 6. db-bootstrap 초기화 Job 전용 정책 (app=db-bootstrap -> RDS TCP 3306 Egress만 허용)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-bootstrap-policy
+  namespace: linkticket
+spec:
+  podSelector:
+    matchLabels:
+      app: db-bootstrap
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 10.0.31.0/24
+        - ipBlock:
+            cidr: 10.0.32.0/24
+      ports:
+        - protocol: TCP
+          port: 3306

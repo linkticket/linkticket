@@ -39,6 +39,11 @@ data "aws_iam_policy_document" "eso_assume" {
 }
 
 # 2. External Secrets Operator (ESO) IRSA
+resource "aws_iam_role" "eso" {
+  name               = "${local.name_prefix}-eso-role"
+  assume_role_policy = data.aws_iam_policy_document.eso_assume.json
+}
+
 resource "aws_iam_role_policy" "eso" {
   name = "${local.name_prefix}-eso-policy"
   role = aws_iam_role.eso.id

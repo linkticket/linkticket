@@ -10,6 +10,3 @@ spec:
   destinations:
     - namespace: linkticket
       server: https://kubernetes.default.svc
-  namespaceResourceWhitelist:
-    - group: '*'
-      kind: '*'

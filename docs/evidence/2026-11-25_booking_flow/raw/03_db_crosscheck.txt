@@ -1,0 +1,5 @@
+# 2026-11-25 ~14:33 KST — DB 교차 확인 (두 시나리오 직후, 최근 15분)
+# 1) 같은 좌석에 CONFIRMED 예매가 2건 이상인 좌석
+# 2) 같은 예매에 PAID 결제가 2건 이상인 예매
+PS> docker compose -f docker-compose.local.yml exec mariadb mariadb -uroot -p****** ticketing_db -e "SELECT rs.seat_id, COUNT(*) c FROM reservation_seat rs JOIN reservation r ON r.reservation_id=rs.reservation_id WHERE r.reservation_status='CONFIRMED' AND r.reservation_time >= NOW() - INTERVAL 15 MINUTE GROUP BY rs.seat_id HAVING c > 1; SELECT reservation_id, COUNT(*) c FROM payment WHERE payment_status='PAID' GROUP BY reservation_id HAVING c > 1;"
+(출력 없음 = 두 질의 모두 0행)

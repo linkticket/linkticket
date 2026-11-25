@@ -1,0 +1,25 @@
+# 2026-11-25 ~14:31 KST — booking_flow.js SCENARIO=rush (사용자 300명, 좌석 500석*)
+# * seed_loadtest는 기존 좌석을 지우지 않는다. 오후 HPA 실험에서 만든 500석이 남아 있어 sessions.json의 좌석이 500석이었다.
+PS> k6 run -e BASE_URL=http://localhost:8080 -e SESSIONS=../out/sessions.json -e USERS=300 booking_flow.js
+  █ THRESHOLDS
+    flow_confirmed      ✓ 'count<=500' count=284
+    hold_rate_limited   ✓ 'count==0'   count=0
+    pay_duplicate       ✓ 'count==0'   count=0
+    reserve_duplicate   ✓ 'count==0'   count=0
+    server_error_5xx    ✓ 'count==0'   count=0
+  █ TOTAL RESULTS
+    checks_succeeded...: 100.00% 568 out of 568
+    ✓ reserve: 201 + 200 (replay)
+    ✓ pay: 201 + 200 (replay)
+    CUSTOM
+    flow_confirmed.................: 284
+    pay_duplicate..................: 0
+    pay_replay_ok..................: 284
+    reserve_duplicate..............: 0
+    reserve_replay_ok..............: 284
+    server_error_5xx...............: 0
+    HTTP
+    http_req_duration..............: avg=344.93ms p(50)=390.51ms p(95)=592.24ms p(99)=617.6ms max=623.69ms
+    http_req_failed................: 0.00%  0 out of 1541
+    http_reqs......................: 1541   346.919552/s
+running (0m04.4s), 000/300 VUs, 300 complete and 0 interrupted iterations

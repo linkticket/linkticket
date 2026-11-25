@@ -1,0 +1,32 @@
+# 2026-11-25 10:37 KST — 스모크 테스트 (수정 전): /ready 503
+PS> curl.exe -s -w " %{http_code}`n" http://localhost:8080/health
+{"status": "ok", "role": "main"} 200
+PS> curl.exe -s -w " %{http_code}`n" http://localhost:8080/ready
+{"status": "fail", "role": "main", "checks": {"db": "fail"}} 503
+PS> curl.exe -s -w " %{http_code}`n" http://localhost:8002/ready
+{"status": "fail", "role": "booking", "checks": {"db": "fail", "redis": "ok"}} 503
+PS> docker compose -f docker-compose.local.yml exec booking python -c "...urlopen('http://127.0.0.1:9102/metrics')..."
+# HELP django_http_requests_latency_including_middlewares_seconds Histogram of requests processing time (including middleware processing time).
+# TYPE django_http_requests_latency_including_middlewares_seconds histogram
+django_http_requests_latency_including_middlewares_seconds_sum 0.0
+PS> docker run --rm --entrypoint id linkticket-app:local
+uid=10001(app) gid=10001(app) groups=10001(app)
+
+# 10:40 — 원인 확인: 앱 계정(ticket_app) 없음
+PS> docker compose -f docker-compose.local.yml exec mariadb mariadb -uroot -p****** -e "SELECT user,host FROM mysql.user"
++-------------+-----------+
+| User        | Host      |
++-------------+-----------+
+| root        | %         |
+| healthcheck | 127.0.0.1 |
+| healthcheck | ::1       |
+| healthcheck | localhost |
+| mariadb.sys | localhost |
+| root        | localhost |
++-------------+-----------+
+
+# 10:43 — 1차 수정(migrate 선행 조건) 후: migrate 자체가 exit 1
+ ✘ Container linkticket-local-migrate-1 Error service "migrate" didn't complete successfully: exit 1
+linkticket-local-booking-1   ...   Created
+linkticket-local-main-1      ...   Created
+linkticket-local-migrate-1   ...   Exited (1) 8 seconds ago

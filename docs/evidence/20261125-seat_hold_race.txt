@@ -1,0 +1,47 @@
+     execution: local
+        script: seat_hold_race.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 1m30s max duration (incl. graceful stop):
+              * same_seat_race: 1 iterations for each of 100 VUs (maxDuration: 1m0s, gracefulStop: 30s)
+
+
+
+  █ THRESHOLDS
+
+    hold_conflict
+    ✓ 'count==99' count=99
+
+    hold_success
+    ✓ 'count==1' count=1
+
+    server_error_5xx
+    ✓ 'count==0' count=0
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 100     404.999476/s
+    checks_succeeded...: 100.00% 100 out of 100
+    checks_failed......: 0.00%   0 out of 100
+
+    ✓ status is 200 or 409
+
+    CUSTOM
+    hold_conflict..................: 99     400.949481/s
+    hold_success...................: 1      4.049995/s
+    server_error_5xx...............: 0      0/s
+
+    HTTP
+    http_req_duration..............: avg=166.61ms min=97.46ms  med=166.73ms max=232.93ms p(90)=219.09ms p(95)=227.13ms
+      { expected_response:true }...: avg=97.46ms  min=97.46ms  med=97.46ms  max=97.46ms  p(90)=97.46ms  p(95)=97.46ms
+    http_req_failed................: 99.00% 99 out of 100
+    http_reqs......................: 100    404.999476/s
+
+    EXECUTION
+    iteration_duration.............: avg=178.98ms min=109.82ms med=178.29ms max=245.32ms p(90)=233.32ms p(95)=240.12ms
+    iterations.....................: 100    404.999476/s
+
+    NETWORK
+    data_received..................: 46 kB  184 kB/s
+    data_sent......................: 31 kB  127 kB/s

@@ -1,0 +1,38 @@
+# 2026-11-25 10:49 KST — 정합성: 동일 좌석 1개 × 100명 동시 선점 (seat_hold_race.js)
+PS> docker compose -f docker-compose.local.yml run --rm main python manage.py seed_loadtest --members 300 --seats 100 --reset-seats --output loadtest/out/sessions.json
+reset: seats AVAILABLE, 0 hold keys removed
+schedule_id=1 seats=100 members=300 -> loadtest/out/sessions.json
+PS> k6 run -e BASE_URL=http://localhost:8080 -e SESSIONS=../out/sessions.json -e VUS=100 seat_hold_race.js
+
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 1m30s max duration (incl. graceful stop):
+              * same_seat_race: 1 iterations for each of 100 VUs (maxDuration: 1m0s, gracefulStop: 30s)
+
+  █ THRESHOLDS
+    hold_conflict
+    ✓ 'count==99' count=99
+    hold_success
+    ✓ 'count==1' count=1
+    server_error_5xx
+    ✓ 'count==0' count=0
+
+  █ TOTAL RESULTS
+    checks_total.......: 100     404.999476/s
+    checks_succeeded...: 100.00% 100 out of 100
+    checks_failed......: 0.00%   0 out of 100
+    ✓ status is 200 or 409
+
+    CUSTOM
+    hold_conflict..................: 99     400.949481/s
+    hold_success...................: 1      4.049995/s
+    server_error_5xx...............: 0      0/s
+
+    HTTP
+    http_req_duration..............: avg=166.61ms min=97.46ms  med=166.73ms max=232.93ms p(90)=219.09ms p(95)=227.13ms
+    http_req_failed................: 99.00% 99 out of 100   ← 409(의도한 거절)를 k6 기본값이 실패로 집계. 이후 스크립트 수정(409 = 정상 응답)
+    http_reqs......................: 100    404.999476/s
+
+running (0m00.2s), 000/100 VUs, 100 complete and 0 interrupted iterations
+same_seat_race ✓ [======================================] 100 VUs  0m00.2s/1m0s  100/100 iters, 1 per VU
+
+# 10:56 — 다음 seed 실행 시 잔여 선점 키 0건 (TTL 300초 경과 후 자동 해제)
+reset: seats AVAILABLE, 0 hold keys removed

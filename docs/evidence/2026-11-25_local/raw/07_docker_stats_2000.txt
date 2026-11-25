@@ -1,0 +1,8 @@
+# 2026-11-25 11:19 KST — 2000명 재실행 중 컨테이너 자원 사용량 (병목 판별)
+PS> docker stats --no-stream
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O         PIDS
+f47c1fc694f2   linkticket-local-booking-1   175.05%   126.3MiB / 15.45GiB   0.80%     71MB / 84.7MB     1.03MB / 528kB    4
+d3a97c3acf88   linkticket-local-main-1      0.01%     92.78MiB / 15.45GiB   0.59%     5.36kB / 2.26kB   127kB / 45.1kB    4
+b385fde1a995   linkticket-local-router-1    11.82%    31.82MiB / 15.45GiB   0.20%     69MB / 71.2MB     28.7kB / 4.1kB    25
+e4e37f5880c8   linkticket-local-redis-1     3.31%     7.59MiB / 15.45GiB    0.05%     4.56MB / 1.66MB   56.7MB / 16.4kB   5
+8b8017456001   linkticket-local-mariadb-1   22.22%    107.4MiB / 15.45GiB   0.68%     29.3MB / 63.3MB   74.1MB / 84.7MB   18

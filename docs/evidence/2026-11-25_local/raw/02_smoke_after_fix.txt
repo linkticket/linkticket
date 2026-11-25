@@ -1,0 +1,23 @@
+# 2026-11-25 10:47 KST — 2차 수정(migrate 메트릭 비활성화·디렉터리 생성) 후
+PS> docker compose -f docker-compose.local.yml up -d --build
+ ✔ Image linkticket-app:local           Built
+ ✔ Container linkticket-local-mariadb-1 Healthy
+ ✔ Container linkticket-local-redis-1   Healthy
+ ✔ Container linkticket-local-router-1  Running
+ ✔ Container linkticket-local-migrate-1 Exited
+ ✔ Container linkticket-local-booking-1 Started
+ ✔ Container linkticket-local-main-1    Started
+
+PS> docker compose -f docker-compose.local.yml ps -a
+NAME                         IMAGE                  SERVICE   STATUS                     PORTS
+linkticket-local-booking-1   linkticket-app:local   booking   Up 4 seconds               0.0.0.0:8002->8000/tcp
+linkticket-local-main-1      linkticket-app:local   main      Up 4 seconds               0.0.0.0:8001->8000/tcp
+linkticket-local-mariadb-1   mariadb:10.11          mariadb   Up 11 minutes (healthy)    0.0.0.0:3306->3306/tcp
+linkticket-local-migrate-1   linkticket-app:local   migrate   Exited (0) 4 seconds ago
+linkticket-local-redis-1     redis:7.2-alpine       redis     Up 11 minutes (healthy)    0.0.0.0:6379->6379/tcp
+linkticket-local-router-1    nginx:1.27-alpine      router    Up 10 minutes              0.0.0.0:8080->8080/tcp
+
+PS> curl.exe -s -w " %{http_code}`n" http://localhost:8080/ready
+{"status": "ok", "role": "main", "checks": {"db": "ok"}} 200
+PS> curl.exe -s -w " %{http_code}`n" http://localhost:8002/ready
+{"status": "ok", "role": "booking", "checks": {"db": "ok", "redis": "ok"}} 200

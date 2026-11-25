@@ -1,0 +1,34 @@
+# 2026-11-25 10:58 KST — 오픈 러시: 300명 / 좌석 100석 / 10초 도착 (ticket_rush.js)
+PS> k6 run -e BASE_URL=http://localhost:8080 -e SESSIONS=../out/sessions.json -e USERS=300 ticket_rush.js
+     scenarios: (100.00%) 1 scenario, 300 max VUs, 5m30s max duration (incl. graceful stop):
+              * ticket_open: 1 iterations for each of 300 VUs (maxDuration: 5m0s, gracefulStop: 30s)
+
+  █ THRESHOLDS
+    hold_rate_limited
+    ✓ 'count==0' count=0
+    hold_success
+    ✓ 'count<=100' count=100
+    http_req_duration{name:seat_hold}
+    ✓ 'p(95)<500' p(95)=7.71ms
+    ✓ 'p(99)<1000' p(99)=9.98ms
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+  █ TOTAL RESULTS
+    checks_total.......: 744     65.214498/s
+    checks_succeeded...: 100.00% 744 out of 744
+    CUSTOM
+    hold_conflict..................: 644    56.449109/s
+    hold_rate_limited..............: 0      0/s
+    hold_success...................: 100    8.76539/s
+    time_to_seat_ms................: avg=176.85ms p(50)=14ms   p(95)=732.74ms p(99)=860.03ms max=863ms
+    users_gave_up..................: 200    17.530779/s
+    HTTP
+    http_req_duration..............: avg=4.6ms    p(50)=3.86ms p(95)=9.11ms   p(99)=11.74ms  max=31.03ms
+      { name:seat_hold }...........: avg=3.96ms   p(50)=3.32ms p(95)=7.71ms   p(99)=9.98ms   max=12.86ms
+    http_req_failed................: 0.00%  0 out of 1044
+    http_reqs......................: 1044   91.510667/s
+    EXECUTION
+    iteration_duration.............: avg=5.84s    p(50)=5.93s  p(95)=10.63s   p(99)=11.05s   max=11.4s
+    vus............................: 7      min=7         max=276
+running (0m11.4s), 000/300 VUs, 300 complete and 0 interrupted iterations

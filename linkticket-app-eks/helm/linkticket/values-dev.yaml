@@ -20,9 +20,11 @@ config:
   SESSION_BACKEND: db            # 팀 합의 1번 확정
 
 externalSecrets:
+  # 태환 님 클러스터: ESO 차트 0.12.1 → v1 API 없음, v1beta1 사용 (ESO 0.16 이상으로 올리면 external-secrets.io/v1)
+  apiVersion: external-secrets.io/v1beta1
   storeRef:
     kind: ClusterSecretStore
-    name: aws-secrets-manager                              # 태환 님 ClusterSecretStore 이름 확인
+    name: aws-secrets-manager                              # 태환 님 확인 완료 (11/24)
   remoteKeys:
     django: linkticket/dev/django
     dbApp: linkticket/dev/db-app

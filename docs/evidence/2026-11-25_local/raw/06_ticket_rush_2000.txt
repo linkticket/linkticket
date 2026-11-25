@@ -1,0 +1,36 @@
+# 2026-11-25 11:17 KST — 오픈 러시: 2000명 / 좌석 100석 / 10초 도착  → p95 기준 초과(포화점)
+PS> k6 run -e BASE_URL=http://localhost:8080 -e SESSIONS=../out/sessions.json -e USERS=2000 ticket_rush.js
+     scenarios: (100.00%) 1 scenario, 2000 max VUs, 5m30s max duration (incl. graceful stop):
+              * ticket_open: 1 iterations for each of 2000 VUs (maxDuration: 5m0s, gracefulStop: 30s)
+
+  █ THRESHOLDS
+    hold_rate_limited
+    ✓ 'count==0' count=0
+    hold_success
+    ✓ 'count<=100' count=100
+    http_req_duration{name:seat_hold}
+    ✗ 'p(95)<500' p(95)=950.44ms
+    ✓ 'p(99)<1000' p(99)=979.19ms
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+  █ TOTAL RESULTS
+    checks_total.......: 5825    431.658673/s
+    checks_succeeded...: 100.00% 5825 out of 5825
+    CUSTOM
+    hold_conflict..................: 5725   424.248223/s
+    hold_rate_limited..............: 0      0/s
+    hold_success...................: 100    7.410449/s
+    time_to_seat_ms................: avg=107.38ms p(50)=29.5ms   p(95)=500.15ms p(99)=815ms    max=914ms
+    users_gave_up..................: 1900   140.798537/s
+    HTTP
+    http_req_duration..............: avg=484.12ms p(50)=448.09ms p(95)=951.58ms p(99)=978.87ms max=1s
+      { name:seat_hold }...........: avg=492.86ms p(50)=460.09ms p(95)=950.44ms p(99)=979.19ms max=1s
+    http_req_failed................: 0.00%  0 out of 7825
+    http_reqs......................: 7825   579.867659/s
+    EXECUTION
+    iteration_duration.............: avg=7.88s    p(50)=8.56s    p(95)=13.17s   p(99)=13.38s   max=13.48s
+    vus............................: 155    min=0         max=1915
+    vus_max........................: 2000   min=1747      max=2000
+running (0m13.5s), 0000/2000 VUs, 2000 complete and 0 interrupted iterations
+ERRO[0014] thresholds on metrics 'http_req_duration{name:seat_hold}' have been crossed

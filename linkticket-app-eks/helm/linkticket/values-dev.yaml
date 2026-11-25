@@ -41,3 +41,7 @@ media:
   type: emptyDir
   # type: pvc
   # claimName: linkticket-media   # EFS StorageClass(RWX)로 만든 PVC
+
+serviceMonitor:
+  enabled: false        # 첫 배포: 수빈 님 모니터링 스택 준비 후 true로
+  namespace: linkticket # AppProject 범위(linkticket) 안에 생성

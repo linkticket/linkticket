@@ -6,7 +6,7 @@ metadata:
 spec:
   description: LINKTICKET EKS GitOps project
   sourceRepos:
-    - https://github.com/linkticket/linkticket.git
+    - git@github.com:linkticket/linkticket.git
   destinations:
     - namespace: linkticket
       server: https://kubernetes.default.svc

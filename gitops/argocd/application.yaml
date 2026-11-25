@@ -6,7 +6,7 @@ metadata:
 spec:
   project: linkticket
   source:
-    repoURL: https://github.com/linkticket/linkticket.git
+    repoURL: git@github.com:linkticket/linkticket.git
     targetRevision: main
     path: linkticket-app-eks/helm/linkticket
     helm:

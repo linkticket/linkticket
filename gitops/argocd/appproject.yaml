@@ -1,0 +1,12 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: linkticket
+  namespace: argocd
+spec:
+  description: LINKTICKET EKS GitOps project
+  sourceRepos:
+    - git@github.com:linkticket/linkticket.git
+  destinations:
+    - namespace: linkticket
+      server: https://kubernetes.default.svc

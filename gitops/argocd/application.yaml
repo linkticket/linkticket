@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: linkticket-dev
+  namespace: argocd
+spec:
+  project: linkticket
+  source:
+    repoURL: git@github.com:linkticket/linkticket.git
+    targetRevision: main
+    path: linkticket-app-eks/helm/linkticket
+    helm:
+      releaseName: linkticket
+      valueFiles:
+        - values-dev.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: linkticket

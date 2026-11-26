@@ -1,0 +1,7 @@
+﻿NAME                                   TYPE         CAPACITY   ZONE              NODE                                             READY   AGE   CAPACITY-TYPE   INSTANCE-TYPE
+nodeclaim.karpenter.sh/default-pbfft   t8i.medium   spot       ap-northeast-2a   ip-10-0-19-245.ap-northeast-2.compute.internal   True    74m   spot            t8i.medium
+
+NAME                                                  STATUS   ROLES    AGE     VERSION               CAPACITY-TYPE   INSTANCE-TYPE
+node/ip-10-0-16-109.ap-northeast-2.compute.internal   Ready    <none>   4h22m   v1.35.9-eks-9adbfea                   t3.medium
+node/ip-10-0-19-245.ap-northeast-2.compute.internal   Ready    <none>   73m     v1.35.9-eks-9adbfea   spot            t8i.medium
+node/ip-10-0-21-188.ap-northeast-2.compute.internal   Ready    <none>   4h22m   v1.35.9-eks-9adbfea                   t3.medium

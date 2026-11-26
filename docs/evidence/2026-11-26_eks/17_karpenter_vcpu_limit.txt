@@ -1,0 +1,41 @@
+# 17. booking_sustained 300rps(개선 전) 중 Karpenter 노드 확장 실패 — 2026-11-26 12:47~12:49 KST 수집
+# 출처: kubectl get nodes / nodepool / nodeclaim, describe pod(Pending), karpenter 로그 (원문 발췌)
+
+## 노드 (12:47)
+NAME                                             STATUS   AGE     NODEPOOL   INSTANCE-TYPE
+ip-10-0-16-109.ap-northeast-2.compute.internal   Ready    163m               t3.medium
+ip-10-0-21-188.ap-northeast-2.compute.internal   Ready    163m               t3.medium
+ip-10-0-16-53.ap-northeast-2.compute.internal    Ready    6m22s   default    t3a.small
+ip-10-0-17-55.ap-northeast-2.compute.internal    Ready    7m9s    default    t3a.small
+ip-10-0-21-84.ap-northeast-2.compute.internal    Ready    4m51s   default    t3a.small
+ip-10-0-23-103.ap-northeast-2.compute.internal   Ready    6m28s   default    t3a.small
+ip-10-0-21-123.ap-northeast-2.compute.internal   Ready    7m2s    default    t3a.micro
+ip-10-0-21-132.ap-northeast-2.compute.internal   Ready    4m44s   default    t3a.micro
+→ 합계 vCPU = t3.medium 2×2 + t3a.small 4×2 + t3a.micro 2×2 = 16 (계정 On-Demand 한도와 같음)
+
+## HPA
+linkticket-booking  REPLICAS 50 (maxReplicas 50) → Running 27, Pending 23
+
+## Pending 파드 이벤트 (linkticket-booking-698dfcf9-267b9)
+Warning  FailedScheduling           default-scheduler  0/8 nodes are available: 4 Insufficient memory, 8 Too many pods.
+Warning  FailedScheduling           karpenter          Failed to schedule pod, all available instance types exceed limits for nodepool (NodePool=default)
+Warning  InsufficientCapacityError  karpenter          NodeClaim default-75pb4 ... AuthFailure.ServiceLinkedRoleCreationNotPermitted:
+         The provided credentials do not have permission to create the service-linked role for EC2 Spot Instances. (CreateFleet)
+Warning  InsufficientCapacityError  karpenter          NodeClaim default-sm2zl ... VcpuLimitExceeded:
+         You have requested more vCPU capacity than your current vCPU limit of 16 allows ... (CreateFleet)
+
+## karpenter 로그 (03:48:50Z, 동일 오류 반복)
+"could not schedule pod" Pod=linkticket-booking-... error="no instance type has enough resources,
+ requirements=... instance-category In [c m t], capacity-type In [on-demand spot], nodepool In [default] ..."
+
+## 원인 정리
+1. 계정 On-Demand Standard vCPU 한도 16 도달 (VcpuLimitExceeded)
+2. AWSServiceRoleForEC2Spot 없음 → Spot 사용 불가 (Spot은 별도 한도라 추가 용량이 될 수 있었음)
+3. t3a.micro 선택 → ENI 제약으로 노드당 파드 4개 ("Too many pods")
+4. NodePool limits 도달
+
+## 조치 (같은 날)
+- 앱(선웅): booking requests 250m → 500m, maxReplicas 50 → 16 (values-dev.yaml, Git revision bc944171)
+- 인프라(태환님): AWSServiceRoleForEC2Spot 생성(Spot 한도 32 vCPU), NodePool에서 nano/micro/small 제외,
+  NodePool limits cpu 32 / memory 64Gi, On-Demand 16 → 32 증설 신청(PENDING)
+- 결과: 18_booking_sustained_300rps_after.txt (오류 0/89,099, p95 80ms, 최대 13파드, Pending 3개 22초 내 해소)

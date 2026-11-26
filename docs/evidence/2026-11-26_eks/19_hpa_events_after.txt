@@ -1,0 +1,51 @@
+﻿Name:                                                  linkticket-booking
+Namespace:                                             linkticket
+Labels:                                                app=booking
+                                                       app.kubernetes.io/component=booking
+                                                       app.kubernetes.io/instance=linkticket
+                                                       app.kubernetes.io/managed-by=Helm
+                                                       app.kubernetes.io/name=linkticket
+                                                       app.kubernetes.io/part-of=linkticket
+                                                       helm.sh/chart=linkticket-0.1.0
+Annotations:                                           argocd.argoproj.io/sync-wave: 0
+                                                       argocd.argoproj.io/tracking-id: linkticket-dev:autoscaling/HorizontalPodAutoscaler:linkticket/linkticket-booking
+CreationTimestamp:                                     Thu, 26 Nov 2026 11:11:16 +0900
+Reference:                                             Deployment/linkticket-booking
+Metrics:                                               ( current / target )
+  resource cpu on pods  (as a percentage of request):  0% (2m) / 60%
+Min replicas:                                          3
+Max replicas:                                          16
+Behavior:
+  Scale Up:
+    Stabilization Window: 0 seconds
+    Select Policy: Max
+    Policies:
+      - Type: Percent  Value: 100  Period: 15 seconds
+      - Type: Pods     Value: 10   Period: 15 seconds
+  Scale Down:
+    Stabilization Window: 300 seconds
+    Select Policy: Max
+    Policies:
+      - Type: Percent  Value: 20  Period: 60 seconds
+Deployment pods:       13 current / 13 desired
+Conditions:
+  Type            Status  Reason               Message
+  ----            ------  ------               -------
+  AbleToScale     True    ScaleDownStabilized  recent recommendations were higher than current one, applying the highest recent recommendation
+  ScalingActive   True    ValidMetricFound     the HPA was able to successfully calculate a replica count from cpu resource utilization (percentage of request)
+  ScalingLimited  False   DesiredWithinRange   the desired count is within the acceptable range
+Events:
+  Type     Reason                        Age                   From                       Message
+  ----     ------                        ----                  ----                       -------
+  Normal   SuccessfulRescale             33m (x2 over 91m)     horizontal-pod-autoscaler  New size: 5; reason: cpu resource utilization (percentage of request) above target
+  Normal   SuccessfulRescale             32m                   horizontal-pod-autoscaler  New size: 8; reason: cpu resource utilization (percentage of request) above target
+  Normal   SuccessfulRescale             32m                   horizontal-pod-autoscaler  New size: 18; reason: cpu resource utilization (percentage of request) above target
+  Normal   SuccessfulRescale             30m                   horizontal-pod-autoscaler  New size: 23; reason: cpu resource utilization (percentage of request) above target
+  Normal   SuccessfulRescale             29m                   horizontal-pod-autoscaler  New size: 32; reason: cpu resource utilization (percentage of request) above target
+  Normal   SuccessfulRescale             28m                   horizontal-pod-autoscaler  New size: 44; reason: cpu resource utilization (percentage of request) above target
+  Normal   SuccessfulRescale             28m                   horizontal-pod-autoscaler  New size: 50; reason: cpu resource utilization (percentage of request) above target
+  Normal   SuccessfulRescale             22m                   horizontal-pod-autoscaler  New size: 40; reason: All metrics below target
+  Normal   SuccessfulRescale             21m                   horizontal-pod-autoscaler  New size: 32; reason: All metrics below target
+  Warning  FailedGetResourceMetric       7m38s (x6 over 121m)  horizontal-pod-autoscaler  failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+  Warning  FailedComputeMetricsReplicas  7m38s (x6 over 121m)  horizontal-pod-autoscaler  invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+  Normal   SuccessfulRescale             5m23s (x12 over 20m)  horizontal-pod-autoscaler  (combined from similar events): New size: 13; reason: cpu resource utilization (percentage of request) above target

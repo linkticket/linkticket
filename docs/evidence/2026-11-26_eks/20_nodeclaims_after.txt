@@ -1,0 +1,4 @@
+﻿NAME            TYPE         CAPACITY   ZONE              NODE                                             READY   AGE     IMAGEID                 ID                                           NODEPOOL   NODECLASS   DRIFTED
+default-8m6rk   t8i.medium   spot       ap-northeast-2c   ip-10-0-21-179.ap-northeast-2.compute.internal   True    5m23s   ami-04ad60f55e965cc4e   aws:///ap-northeast-2c/i-0b7931d2d37248c46   default    default     
+default-f9j6q   t8i.medium   spot       ap-northeast-2c   ip-10-0-20-201.ap-northeast-2.compute.internal   True    8m44s   ami-04ad60f55e965cc4e   aws:///ap-northeast-2c/i-0ef8bc656ccdc138c   default    default     
+default-pfbck   t8i.medium   spot       ap-northeast-2a   ip-10-0-16-50.ap-northeast-2.compute.internal    True    9m29s   ami-04ad60f55e965cc4e   aws:///ap-northeast-2a/i-016b2eac974e56161   default    default     

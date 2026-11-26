@@ -1,0 +1,42 @@
+﻿=== [0] Applied NetworkPolicies (namespace: linkticket) ===
+NAME                       POD-SELECTOR                                                                            AGE
+allow-common-egress        !security.linkticket.io/quarantine                                                      4h2m
+allow-prometheus-metrics   app in (booking,booking-service,main,main-service),!security.linkticket.io/quarantine   4h2m
+booking-service-policy     app in (booking,booking-service),!security.linkticket.io/quarantine                     4h2m
+db-bootstrap-policy        app=db-bootstrap,!security.linkticket.io/quarantine                                     4h2m
+default-deny-all           <none>                                                                                  4h2m
+main-service-policy        app in (main,main-service),!security.linkticket.io/quarantine                           4h2m
+
+=== [1] ALLOW: monitoring -> linkticket-booking:9102/metrics ===
+HTTP 200
+=== [1-2] ALLOW: monitoring -> linkticket-main:9102/metrics ===
+HTTP 200
+
+=== [2] DENY (Port Isolation): monitoring -> linkticket-booking:8000 ===
+kubectl : curl: (28) Connection timed out after 3002 milliseconds
+위치 줄:12 문자:13
++ $result += (kubectl exec -n monitoring netpol-test-allow -- curl -sS  ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (curl: (28) Conn...02 milliseconds:String) [], RemoteE    xception
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+command terminated with exit code 28
+
+=== [3] DENY (Default-Deny): unauthorized pod in linkticket -> linkticket-booking:8000 ===
+kubectl : curl: (28) Connection timed out after 3002 milliseconds
+위치 줄:15 문자:13
++ $result += (kubectl exec -n linkticket netpol-test-deny -- curl -sS - ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (curl: (28) Conn...02 milliseconds:String) [], RemoteE    xception
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+command terminated with exit code 28
+=== [3-2] DENY (Default-Deny): unauthorized pod in linkticket -> linkticket-booking:9102 ===
+kubectl : curl: (28) Connection timed out after 3001 milliseconds
+위치 줄:17 문자:13
++ $result += (kubectl exec -n linkticket netpol-test-deny -- curl -sS - ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (curl: (28) Conn...01 milliseconds:String) [], RemoteE    xception
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+command terminated with exit code 28

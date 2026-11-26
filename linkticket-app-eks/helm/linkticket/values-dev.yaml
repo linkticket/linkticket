@@ -45,3 +45,15 @@ media:
 serviceMonitor:
   enabled: false        # 첫 배포: 수빈 님 모니터링 스택 준비 후 true로
   namespace: linkticket # AppProject 범위(linkticket) 안에 생성
+
+# 11/26 지속 부하(300rps) 결과 반영
+#   - 실측 파드당 CPU 0.2~0.6 core → requests 250m이면 HPA가 과하게 확장(50개)
+#   - dev 계정 On-Demand vCPU 한도 16 → 50파드는 배치 불가(23개 Pending)
+#   - 파드당 약 50rps(sync worker 3) → 16파드 ≈ 800rps, 16 × 500m = 8 vCPU
+components:
+  booking:
+    resources:
+      requests: {cpu: 500m, memory: 256Mi}
+      limits: {memory: 512Mi}
+    autoscaling:
+      maxReplicas: 16

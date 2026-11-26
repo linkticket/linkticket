@@ -236,7 +236,7 @@ resource "aws_iam_role_policy" "karpenter" {
           "iam:AddRoleToInstanceProfile",
           "iam:RemoveRoleFromInstanceProfile",
           "iam:DeleteInstanceProfile",
-          "iam:GetInstanceProfile"
+          "iam:GetInstanceProfile", "iam:ListInstanceProfiles"
         ]
         Resource = "*"
       }

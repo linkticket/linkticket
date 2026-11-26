@@ -85,7 +85,8 @@ resource "helm_release" "karpenter" {
   chart            = "karpenter"
   namespace        = "karpenter"
   create_namespace = true
-  version          = "1.1.1"
+  version          = "1.15.3"
+  depends_on       = [helm_release.aws_load_balancer_controller]
 
   set {
     name  = "settings.clusterName"

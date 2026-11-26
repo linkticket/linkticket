@@ -1,0 +1,82 @@
+{{- if .Values.dbMigrate.enabled }}
+{{- if not .Values.externalSecrets.remoteKeys.dbMaster }}
+{{- fail "externalSecrets.remoteKeys.dbMaster (RDS master secret ARN) is required when dbMigrate.enabled=true" }}
+{{- end }}
+{{- $fullname := include "linkticket.fullname" . }}
+# DB 마이그레이션 Job (수동 실행 전용, docs/runbook-db-migration.md)
+#   Argo CD가 관리하지 않는다: dbMigrate.enabled 기본값 false → Argo CD 렌더 결과에 나오지 않음
+#   실행은 helm template -s 로 이 파일만 렌더해서 kubectl apply (런북 3단계)
+#   - db-bootstrap과 달리 앱 계정(ticket_app)은 건드리지 않고 migrate만 실행
+#   - DDL 권한이 필요해서 마스터 계정으로 접속 (ticket_app은 DML 전용)
+#   - NetworkPolicy가 3306 egress를 허용하는 component 라벨(db-bootstrap)을 그대로 쓴다
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $fullname }}-db-migrate-{{ .Values.dbMigrate.runId | required "dbMigrate.runId (예: 이미지 태그 앞 7자리) is required" }}
+  labels:
+    {{- include "linkticket.labels" (dict "root" $ "component" "db-bootstrap") | nindent 4 }}
+    linkticket.io/job: db-migrate
+spec:
+  backoffLimit: 0                  # 마이그레이션은 자동 재시도하지 않는다 (부분 적용 후 재실행 방지)
+  activeDeadlineSeconds: {{ .Values.dbMigrate.activeDeadlineSeconds }}
+  ttlSecondsAfterFinished: 86400   # 결과·로그 확인용으로 하루 보관
+  template:
+    metadata:
+      labels:
+        {{- include "linkticket.labels" (dict "root" $ "component" "db-bootstrap") | nindent 8 }}
+        linkticket.io/job: db-migrate
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ include "linkticket.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: migrate
+          image: {{ include "linkticket.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # mode=plan: 적용될 마이그레이션 목록만 출력 / mode=apply: 실제 적용
+          {{- if eq .Values.dbMigrate.mode "apply" }}
+          command: ["python", "manage.py", "migrate", "--noinput"]
+          {{- else }}
+          command: ["python", "manage.py", "migrate", "--plan"]
+          {{- end }}
+          env:
+            - name: LINKTICKET_ROLE
+              value: "main"
+            - name: METRICS_ENABLED
+              value: "False"
+            - name: PROMETHEUS_MULTIPROC_DIR
+              value: ""
+            - name: DJANGO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secretNames.django }}
+                  key: DJANGO_SECRET_KEY
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secretNames.dbMaster }}
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secretNames.dbMaster }}
+                  key: password
+          envFrom:
+            - configMapRef:
+                name: {{ $fullname }}-config
+            - secretRef:
+                name: {{ .Values.secretNames.dbApp }}   # DB_HOST, DB_PORT, DB_NAME (USER/PASSWORD는 위 env가 우선)
+          resources:
+            {{- toYaml .Values.dbBootstrap.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+{{- end }}

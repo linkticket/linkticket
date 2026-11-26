@@ -214,3 +214,10 @@ networkPolicy:
   metricsIngress:
     enabled: false
     monitoringNamespace: monitoring
+
+# DB 마이그레이션 Job (수동 실행 전용, docs/runbook-db-migration.md)
+dbMigrate:
+  enabled: false
+  mode: plan
+  runId: ""
+  activeDeadlineSeconds: 900

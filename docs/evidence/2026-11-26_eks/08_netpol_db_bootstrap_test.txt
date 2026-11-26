@@ -1,0 +1,91 @@
+# NetworkPolicy 실측: db-bootstrap 라벨 Pod의 RDS·Redis 통신
+# 수집 시각: 2026-11-26 10:39:24 +09:00
+# kube context: arn:aws:eks:ap-northeast-2:797260139437:cluster/linkticket-dev-eks
+# 목적: 앱 배포 전, app=db-bootstrap Pod가 RDS 3306에 닿는지(태환 요청)와
+#       db-bootstrap-policy(3306만 허용)가 Job Pod에도 적용되는지 확인
+# 방법: app=db-bootstrap 라벨의 busybox Job으로 nc 접속 시도 (시크릿 불필요)
+
+## 결과 요약
+| 시점 | DNS | RDS 3306 | Redis 6379 | 해석 |
+|---|---|---|---|---|
+| 테스트 1 (시작 직후) | 10.0.31.190 | open (rds=0) | open (redis=0) | 정책 적용 전 공백 |
+| 테스트 2, t0 (시작 직후) | - | - | open (redis_t0=0) | 정책 적용 전 공백 |
+| 테스트 2, t30 (30초 후) | - | open (rds_t30=0) | timeout (redis_t30=1) | db-bootstrap-policy 정상 적용 |
+
+결론
+- RDS 3306 통신 성공 (NetworkPolicy·RDS 보안 그룹·DNS 정상)
+- db-bootstrap-policy는 Job Pod에도 적용됨 (30초 후 Redis 차단)
+- VPC CNI standard 모드: Pod 시작 직후 수 초간 정책 미적용(모두 허용) 구간 존재
+  → strict 모드(NETWORK_POLICY_ENFORCING_MODE=strict) 검토 제안 (태환)
+
+## 테스트 1 출력 (10:35, Pod 시작 직후 즉시 접속)
+Name:   linkticket-dev-mariadb.cbscosyigi03.ap-northeast-2.rds.amazonaws.com
+Address: 10.0.31.190
+linkticket-dev-mariadb.cbscosyigi03.ap-northeast-2.rds.amazonaws.com (10.0.31.190:3306) open
+rds=0
+master.linkticket-dev-redis.8iaoz8.apn2.cache.amazonaws.com (10.0.42.248:6379) open
+redis=0
+
+## 테스트 2 출력 (10:37, t0 접속 → 30초 대기 → 재접속)
+PS> kubectl -n linkticket logs job/np-test-job2
+master.linkticket-dev-redis.8iaoz8.apn2.cache.amazonaws.com (10.0.42.248:6379) open
+redis_t0=0
+linkticket-dev-mariadb.cbscosyigi03.ap-northeast-2.rds.amazonaws.com (10.0.31.190:3306) open
+rds_t30=0
+nc: master.linkticket-dev-redis.8iaoz8.apn2.cache.amazonaws.com (10.0.42.248:6379): Connection timed out
+redis_t30=1
+
+## NetworkPolicy 목록
+PS> kubectl -n linkticket get networkpolicy
+NAME                       POD-SELECTOR                                                          AGE
+allow-common-egress        !security.linkticket.io/quarantine                                    7m14s
+allow-prometheus-metrics   app in (booking,booking-service,main,main-service)                    7m14s
+booking-service-policy     app in (booking,booking-service),!security.linkticket.io/quarantine   7m14s
+db-bootstrap-policy        app=db-bootstrap,!security.linkticket.io/quarantine                   7m14s
+default-deny-all           <none>                                                                7m15s
+main-service-policy        app in (main,main-service),!security.linkticket.io/quarantine         7m14s
+
+## VPC CNI에 반영된 정책 (policyendpoints)
+PS> kubectl -n linkticket get policyendpoints
+NAME                             AGE
+allow-common-egress-jl9dg        7m15s
+allow-prometheus-metrics-hgqkd   7m15s
+booking-service-policy-qnrnd     7m15s
+db-bootstrap-policy-gn5cw        7m15s
+default-deny-all-ph6dd           7m16s
+main-service-policy-kdmlz        7m15s
+
+## db-bootstrap-policy 내용
+PS> kubectl -n linkticket get networkpolicy db-bootstrap-policy -o yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"networking.k8s.io/v1","kind":"NetworkPolicy","metadata":{"annotations":{},"name":"db-bootstrap-policy","namespace":"linkticket"},"spec":{"egress":[{"ports":[{"port":3306,"protocol":"TCP"}],"to":[{"ipBlock":{"cidr":"10.0.31.0/24"}},{"ipBlock":{"cidr":"10.0.32.0/24"}}]}],"podSelector":{"matchExpressions":[{"key":"security.linkticket.io/quarantine","operator":"DoesNotExist"}],"matchLabels":{"app":"db-bootstrap"}},"policyTypes":["Egress"]}}
+  creationTimestamp: "2026-11-26T01:32:14Z"
+  finalizers:
+  - networking.k8s.aws/resources
+  generation: 1
+  name: db-bootstrap-policy
+  namespace: linkticket
+  resourceVersion: "7384"
+  uid: 78bd720a-fd82-4d1b-9ba9-0660235d7ee1
+spec:
+  egress:
+  - ports:
+    - port: 3306
+      protocol: TCP
+    to:
+    - ipBlock:
+        cidr: 10.0.31.0/24
+    - ipBlock:
+        cidr: 10.0.32.0/24
+  podSelector:
+    matchExpressions:
+    - key: security.linkticket.io/quarantine
+      operator: DoesNotExist
+    matchLabels:
+      app: db-bootstrap
+  policyTypes:
+  - Egress

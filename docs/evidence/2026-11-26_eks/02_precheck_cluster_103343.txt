@@ -1,0 +1,33 @@
+# 02_precheck_cluster
+# 수집 시각: 2026-11-26 10:33:43 +09:00
+# kube context: arn:aws:eks:ap-northeast-2:797260139437:cluster/linkticket-dev-eks
+
+PS> kubectl config current-context
+arn:aws:eks:ap-northeast-2:797260139437:cluster/linkticket-dev-eks
+
+PS> kubectl get nodes -o wide -L karpenter.sh/nodepool,topology.kubernetes.io/zone
+NAME                                             STATUS   ROLES    AGE   VERSION               INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                        KERNEL-VERSION                     CONTAINER-RUNTIME            NODEPOOL   ZONE
+ip-10-0-16-109.ap-northeast-2.compute.internal   Ready    <none>   28m   v1.35.9-eks-9adbfea   10.0.16.109   <none>        Amazon Linux 2023.12.20261118   6.12.115-140.210.amzn2023.x86_64   containerd://2.3.7+unknown              ap-northeast-2a
+ip-10-0-21-188.ap-northeast-2.compute.internal   Ready    <none>   28m   v1.35.9-eks-9adbfea   10.0.21.188   <none>        Amazon Linux 2023.12.20261118   6.12.115-140.210.amzn2023.x86_64   containerd://2.3.7+unknown              ap-northeast-2c
+
+PS> kubectl get clustersecretstore
+NAME                  AGE   STATUS   CAPABILITIES   READY
+aws-secrets-manager   90s   Valid    ReadWrite      True
+
+PS> kubectl -n kube-system get deploy
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE
+aws-load-balancer-controller   2/2     2            2           13m
+coredns                        2/2     2            2           31m
+metrics-server                 1/1     1            1           14m
+
+PS> kubectl get ns
+NAME                  STATUS   AGE
+default               Active   33m
+external-secrets      Active   13m
+karpenter             Active   14m
+kube-node-lease       Active   33m
+kube-public           Active   33m
+kube-system           Active   33m
+linkticket            Active   94s
+linkticket-security   Active   92s
+

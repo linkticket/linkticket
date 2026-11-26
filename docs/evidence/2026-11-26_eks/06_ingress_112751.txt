@@ -1,0 +1,16 @@
+# 06_ingress
+# 수집 시각: 2026-11-26 11:27:51 +09:00
+# kube context: arn:aws:eks:ap-northeast-2:797260139437:cluster/linkticket-dev-eks
+
+PS> kubectl -n linkticket get ingress -o wide
+NAME         CLASS   HOSTS   ADDRESS                                                                       PORTS   AGE
+linkticket   alb     *       k8s-linktick-linktick-d928164795-874793886.ap-northeast-2.elb.amazonaws.com   80      16m
+
+PS> curl.exe -s -w " HTTP %{http_code} %{time_total}s
+" http://k8s-linktick-linktick-d928164795-874793886.ap-northeast-2.elb.amazonaws.com/health
+{"status": "ok", "role": "main"} HTTP 200 0.028716s
+
+PS> curl.exe -s -w " HTTP %{http_code} %{time_total}s
+" http://k8s-linktick-linktick-d928164795-874793886.ap-northeast-2.elb.amazonaws.com/ready
+{"status": "ok", "role": "main", "checks": {"db": "ok"}} HTTP 200 0.023870s
+

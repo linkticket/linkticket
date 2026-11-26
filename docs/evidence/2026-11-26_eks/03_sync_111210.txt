@@ -1,0 +1,30 @@
+# 03_sync
+# 수집 시각: 2026-11-26 11:12:10 +09:00
+# kube context: arn:aws:eks:ap-northeast-2:797260139437:cluster/linkticket-dev-eks
+
+PS> kubectl -n linkticket get externalsecret
+NAME                   STORE                 REFRESH INTERVAL   STATUS         READY
+linkticket-db-app      aws-secrets-manager   1h                 SecretSynced   True
+linkticket-db-master   aws-secrets-manager   1h                 SecretSynced   True
+linkticket-django      aws-secrets-manager   1h                 SecretSynced   True
+linkticket-redis       aws-secrets-manager   1h                 SecretSynced   True
+
+PS> kubectl -n argocd get externalsecret
+NAME                          STORE                 REFRESH INTERVAL   STATUS         READY
+linkticket-repo-credentials   aws-secrets-manager   1h                 SecretSynced   True
+
+PS> kubectl -n linkticket get secret
+NAME                   TYPE     DATA   AGE
+linkticket-db-app      Opaque   5      25m
+linkticket-db-master   Opaque   2      25m
+linkticket-django      Opaque   1      25m
+linkticket-redis       Opaque   1      25m
+
+PS> kubectl -n argocd get secret -l argocd.argoproj.io/secret-type=repository
+NAME                          TYPE     DATA   AGE
+linkticket-repo-credentials   Opaque   3      31m
+
+PS> kubectl -n argocd get application linkticket-dev -o wide
+NAME             SYNC STATUS   HEALTH STATUS   REVISION                                   PROJECT
+linkticket-dev   Synced        Healthy         baf6b8c6d308199455a1622cccf402ee3e80d32c   linkticket
+

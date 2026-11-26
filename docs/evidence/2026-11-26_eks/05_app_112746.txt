@@ -1,0 +1,56 @@
+# 05_app
+# 수집 시각: 2026-11-26 11:27:46 +09:00
+# kube context: arn:aws:eks:ap-northeast-2:797260139437:cluster/linkticket-dev-eks
+
+PS> kubectl -n linkticket get deploy -o wide
+NAME                 READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                                                      SELECTOR
+linkticket-booking   3/3     3            3           16m   app          797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-app:bb811fd7a4149a9076e0d76af33d66c9581f7b48   app=booking,app.kubernetes.io/instance=linkticket
+linkticket-main      2/2     2            2           16m   app          797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-app:bb811fd7a4149a9076e0d76af33d66c9581f7b48   app=main,app.kubernetes.io/instance=linkticket
+
+PS> kubectl -n linkticket get pods -o wide
+NAME                                  READY   STATUS      RESTARTS   AGE   IP            NODE                                             NOMINATED NODE   READINESS GATES
+linkticket-booking-5dc5b7dbc9-hnpkh   1/1     Running     0          16m   10.0.18.238   ip-10-0-16-109.ap-northeast-2.compute.internal   <none>           <none>
+linkticket-booking-5dc5b7dbc9-j8wr6   1/1     Running     0          16m   10.0.22.192   ip-10-0-21-188.ap-northeast-2.compute.internal   <none>           <none>
+linkticket-booking-5dc5b7dbc9-mskrm   1/1     Running     0          16m   10.0.20.28    ip-10-0-21-188.ap-northeast-2.compute.internal   <none>           <none>
+linkticket-db-bootstrap-kxjv6         0/1     Completed   0          16m   10.0.22.107   ip-10-0-21-188.ap-northeast-2.compute.internal   <none>           <none>
+linkticket-main-55bc58bff4-m8vs8      1/1     Running     0          16m   10.0.16.193   ip-10-0-16-109.ap-northeast-2.compute.internal   <none>           <none>
+linkticket-main-55bc58bff4-vg527      1/1     Running     0          16m   10.0.23.12    ip-10-0-21-188.ap-northeast-2.compute.internal   <none>           <none>
+
+PS> kubectl -n linkticket get hpa
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 1%/60%   3         50        3          16m
+linkticket-main      Deployment/linkticket-main      cpu: 1%/70%   2         5         2          16m
+
+PS> kubectl -n linkticket get pdb
+NAME                 MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+linkticket-booking   2               N/A               1                     16m
+linkticket-main      1               N/A               1                     16m
+
+PS> kubectl -n linkticket get svc
+NAME                 TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)             AGE
+linkticket-booking   ClusterIP   172.20.161.249   <none>        8000/TCP,9102/TCP   16m
+linkticket-main      ClusterIP   172.20.177.217   <none>        8000/TCP,9102/TCP   16m
+
+PS> kubectl -n linkticket get networkpolicy
+NAME                       POD-SELECTOR                                                          AGE
+allow-common-egress        !security.linkticket.io/quarantine                                    55m
+allow-prometheus-metrics   app in (booking,booking-service,main,main-service)                    55m
+booking-service-policy     app in (booking,booking-service),!security.linkticket.io/quarantine   55m
+db-bootstrap-policy        app=db-bootstrap,!security.linkticket.io/quarantine                   55m
+default-deny-all           <none>                                                                55m
+main-service-policy        app in (main,main-service),!security.linkticket.io/quarantine         55m
+
+PS> kubectl -n linkticket get deploy linkticket-booking -o jsonpath="{.spec.template.spec.containers[0].livenessProbe}"
+{"failureThreshold":3,"periodSeconds":10,"successThreshold":1,"tcpSocket":{"port":"http"},"timeoutSeconds":2}
+
+PS> kubectl -n linkticket get events --field-selector type=Warning --sort-by=.lastTimestamp
+LAST SEEN   TYPE      REASON                         OBJECT                                       MESSAGE
+38m         Warning   BackoffLimitExceeded           job/linkticket-db-bootstrap                  Job has reached the specified backoff limit
+16m         Warning   Unhealthy                      pod/linkticket-booking-5dc5b7dbc9-j8wr6      Startup probe failed: Get "http://10.0.22.192:8000/health": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+16m         Warning   Unhealthy                      pod/linkticket-booking-5dc5b7dbc9-mskrm      Startup probe failed: Get "http://10.0.20.28:8000/health": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+16m         Warning   FailedGetResourceMetric        horizontalpodautoscaler/linkticket-booking   failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+16m         Warning   FailedComputeMetricsReplicas   horizontalpodautoscaler/linkticket-booking   invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+16m         Warning   FailedGetResourceMetric        horizontalpodautoscaler/linkticket-main      failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+16m         Warning   FailedComputeMetricsReplicas   horizontalpodautoscaler/linkticket-main      invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+3m41s       Warning   Unhealthy                      pod/linkticket-booking-5dc5b7dbc9-hnpkh      Readiness probe failed: Get "http://10.0.18.238:8000/ready": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+

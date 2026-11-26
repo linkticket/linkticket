@@ -1,0 +1,41 @@
+# 04_db_bootstrap_job
+# 수집 시각: 2026-11-26 11:12:14 +09:00
+# kube context: arn:aws:eks:ap-northeast-2:797260139437:cluster/linkticket-dev-eks
+
+PS> kubectl -n linkticket get job -o wide
+NAME                      STATUS     COMPLETIONS   DURATION   AGE   CONTAINERS   IMAGES                                                                                                      SELECTOR
+linkticket-db-bootstrap   Complete   1/1           12s        76s   bootstrap    797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-app:bb811fd7a4149a9076e0d76af33d66c9581f7b48   batch.kubernetes.io/controller-uid=5dcd7a05-6020-47dd-b0d7-7e6a982dca69
+
+PS> kubectl -n linkticket logs job/linkticket-db-bootstrap --tail=200
+app account 'ticket_app' ready (SELECT, INSERT, UPDATE, DELETE on ticketing_db.*); server max_connections=152
+Operations to perform:
+  Apply all migrations: accounts, admin, auth, catalog, contenttypes, coupons, events, notices, payments, reservations, sessions, tickets
+Running migrations:
+  Applying accounts.0001_initial... OK
+  Applying contenttypes.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying catalog.0001_initial... OK
+  Applying reservations.0001_initial... OK
+  Applying coupons.0001_initial... OK
+  Applying tickets.0001_initial... OK
+  Applying events.0001_initial... OK
+  Applying notices.0001_initial... OK
+  Applying payments.0001_initial... OK
+  Applying sessions.0001_initial... OK
+migrations applied
+

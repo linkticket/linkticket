@@ -1,0 +1,216 @@
+# HPA·Pod CPU 관찰 (5 분, 15 초 간격)
+# 시작: 2026-11-26 11:36:21 +09:00
+
+## 11:36:21
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 0%/60%   3         50        3          25m
+linkticket-main      Deployment/linkticket-main      cpu: 1%/70%   2         5         2          25m
+NAME                                  CPU(cores)   MEMORY(bytes)   
+linkticket-booking-5dc5b7dbc9-hnpkh   2m           153Mi           
+linkticket-booking-5dc5b7dbc9-j8wr6   4m           152Mi           
+linkticket-booking-5dc5b7dbc9-mskrm   2m           149Mi           
+linkticket-main-55bc58bff4-m8vs8      3m           160Mi           
+linkticket-main-55bc58bff4-vg527      2m           160Mi           
+booking Ready: 3
+
+## 11:36:39
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 1%/60%   3         50        3          25m
+linkticket-main      Deployment/linkticket-main      cpu: 1%/70%   2         5         2          25m
+NAME                                  CPU(cores)   MEMORY(bytes)   
+linkticket-booking-5dc5b7dbc9-hnpkh   3m           153Mi           
+linkticket-booking-5dc5b7dbc9-j8wr6   2m           152Mi           
+linkticket-booking-5dc5b7dbc9-mskrm   3m           149Mi           
+linkticket-main-55bc58bff4-m8vs8      2m           160Mi           
+linkticket-main-55bc58bff4-vg527      1m           160Mi           
+booking Ready: 3
+
+## 11:36:56
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 1%/60%   3         50        3          25m
+linkticket-main      Deployment/linkticket-main      cpu: 0%/70%   2         5         2          25m
+NAME                                  CPU(cores)   MEMORY(bytes)   
+linkticket-booking-5dc5b7dbc9-hnpkh   3m           153Mi           
+linkticket-booking-5dc5b7dbc9-j8wr6   2m           152Mi           
+linkticket-booking-5dc5b7dbc9-mskrm   3m           149Mi           
+linkticket-main-55bc58bff4-m8vs8      3m           160Mi           
+linkticket-main-55bc58bff4-vg527      1m           160Mi           
+booking Ready: 3
+
+## 11:37:13
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 1%/60%   3         50        3          25m
+linkticket-main      Deployment/linkticket-main      cpu: 0%/70%   2         5         2          25m
+NAME                                  CPU(cores)   MEMORY(bytes)   
+linkticket-booking-5dc5b7dbc9-hnpkh   2m           153Mi           
+linkticket-booking-5dc5b7dbc9-j8wr6   2m           152Mi           
+linkticket-booking-5dc5b7dbc9-mskrm   2m           149Mi           
+linkticket-main-55bc58bff4-m8vs8      2m           160Mi           
+linkticket-main-55bc58bff4-vg527      4m           160Mi           
+booking Ready: 3
+
+## 11:37:30
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 0%/60%   3         50        3          26m
+linkticket-main      Deployment/linkticket-main      cpu: 1%/70%   2         5         2          26m
+NAME                                  CPU(cores)   MEMORY(bytes)   
+linkticket-booking-5dc5b7dbc9-hnpkh   2m           153Mi           
+linkticket-booking-5dc5b7dbc9-j8wr6   20m          159Mi           
+linkticket-booking-5dc5b7dbc9-mskrm   39m          159Mi           
+linkticket-main-55bc58bff4-m8vs8      3m           160Mi           
+linkticket-main-55bc58bff4-vg527      2m           160Mi           
+booking Ready: 3
+
+## 11:37:47
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 8%/60%   3         50        3          26m
+linkticket-main      Deployment/linkticket-main      cpu: 1%/70%   2         5         2          26m
+NAME                                  CPU(cores)   MEMORY(bytes)   
+linkticket-booking-5dc5b7dbc9-hnpkh   26m          159Mi           
+linkticket-booking-5dc5b7dbc9-j8wr6   2m           159Mi           
+linkticket-booking-5dc5b7dbc9-mskrm   3m           159Mi           
+linkticket-main-55bc58bff4-m8vs8      2m           160Mi           
+linkticket-main-55bc58bff4-vg527      2m           160Mi           
+booking Ready: 3
+
+## 11:38:04
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 1%/60%   3         50        3          26m
+linkticket-main      Deployment/linkticket-main      cpu: 0%/70%   2         5         2          26m
+NAME                                  CPU(cores)   MEMORY(bytes)   
+linkticket-booking-5dc5b7dbc9-hnpkh   2m           159Mi           
+linkticket-booking-5dc5b7dbc9-j8wr6   4m           159Mi           
+linkticket-booking-5dc5b7dbc9-mskrm   4m           159Mi           
+linkticket-main-55bc58bff4-m8vs8      1m           160Mi           
+linkticket-main-55bc58bff4-vg527      3m           160Mi           
+booking Ready: 3
+
+## 11:38:21
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 1%/60%   3         50        3          27m
+linkticket-main      Deployment/linkticket-main      cpu: 1%/70%   2         5         2          27m
+NAME                                  CPU(cores)   MEMORY(bytes)   
+linkticket-booking-5dc5b7dbc9-hnpkh   2m           159Mi           
+linkticket-booking-5dc5b7dbc9-j8wr6   4m           159Mi           
+linkticket-booking-5dc5b7dbc9-mskrm   2m           159Mi           
+linkticket-main-55bc58bff4-m8vs8      3m           160Mi           
+linkticket-main-55bc58bff4-vg527      3m           160Mi           
+booking Ready: 3
+
+## 11:38:38
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 0%/60%   3         50        3          27m
+linkticket-main      Deployment/linkticket-main      cpu: 0%/70%   2         5         2          27m
+NAME                                  CPU(cores)   MEMORY(bytes)   
+linkticket-booking-5dc5b7dbc9-hnpkh   2m           159Mi           
+linkticket-booking-5dc5b7dbc9-j8wr6   2m           159Mi           
+linkticket-booking-5dc5b7dbc9-mskrm   2m           159Mi           
+linkticket-main-55bc58bff4-m8vs8      2m           160Mi           
+linkticket-main-55bc58bff4-vg527      2m           160Mi           
+booking Ready: 3
+
+## 11:38:55
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 1%/60%   3         50        3          27m
+linkticket-main      Deployment/linkticket-main      cpu: 0%/70%   2         5         2          27m
+NAME                                  CPU(cores)   MEMORY(bytes)   
+linkticket-booking-5dc5b7dbc9-hnpkh   3m           159Mi           
+linkticket-booking-5dc5b7dbc9-j8wr6   2m           159Mi           
+linkticket-booking-5dc5b7dbc9-mskrm   3m           159Mi           
+linkticket-main-55bc58bff4-m8vs8      2m           160Mi           
+linkticket-main-55bc58bff4-vg527      2m           160Mi           
+booking Ready: 3
+
+## 11:39:12
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 0%/60%   3         50        3          27m
+linkticket-main      Deployment/linkticket-main      cpu: 1%/70%   2         5         2          27m
+NAME                                  CPU(cores)   MEMORY(bytes)   
+linkticket-booking-5dc5b7dbc9-hnpkh   2m           159Mi           
+linkticket-booking-5dc5b7dbc9-j8wr6   2m           159Mi           
+linkticket-booking-5dc5b7dbc9-mskrm   2m           159Mi           
+linkticket-main-55bc58bff4-m8vs8      2m           160Mi           
+linkticket-main-55bc58bff4-vg527      3m           160Mi           
+booking Ready: 3
+
+## 11:39:29
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 0%/60%   3         50        3          28m
+linkticket-main      Deployment/linkticket-main      cpu: 1%/70%   2         5         2          28m
+NAME                                  CPU(cores)   MEMORY(bytes)   
+linkticket-booking-5dc5b7dbc9-hnpkh   2m           159Mi           
+linkticket-booking-5dc5b7dbc9-j8wr6   3m           159Mi           
+linkticket-booking-5dc5b7dbc9-mskrm   2m           159Mi           
+linkticket-main-55bc58bff4-m8vs8      2m           160Mi           
+linkticket-main-55bc58bff4-vg527      3m           160Mi           
+booking Ready: 3
+
+## 11:39:45
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 1%/60%   3         50        3          28m
+linkticket-main      Deployment/linkticket-main      cpu: 1%/70%   2         5         2          28m
+NAME                                  CPU(cores)   MEMORY(bytes)   
+linkticket-booking-5dc5b7dbc9-hnpkh   3m           159Mi           
+linkticket-main-55bc58bff4-m8vs8      2m           160Mi           
+linkticket-main-55bc58bff4-vg527      3m           160Mi           
+booking Ready: 4
+
+## 11:40:02
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 4%/60%   3         50        3          28m
+linkticket-main      Deployment/linkticket-main      cpu: 1%/70%   2         5         2          28m
+NAME                                CPU(cores)   MEMORY(bytes)   
+linkticket-booking-698dfcf9-9f2sv   10m          148Mi           
+linkticket-booking-698dfcf9-l58d9   57m          155Mi           
+linkticket-main-55bc58bff4-m8vs8    3m           160Mi           
+linkticket-main-55bc58bff4-vg527    2m           160Mi           
+booking Ready: 3
+
+## 11:40:19
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 0%/60%   3         50        3          29m
+linkticket-main      Deployment/linkticket-main      cpu: 1%/70%   2         5         2          29m
+NAME                                CPU(cores)   MEMORY(bytes)   
+linkticket-booking-698dfcf9-9f2sv   2m           148Mi           
+linkticket-booking-698dfcf9-l58d9   2m           162Mi           
+linkticket-booking-698dfcf9-zbdtf   2m           150Mi           
+linkticket-main-55bc58bff4-m8vs8    2m           160Mi           
+linkticket-main-55bc58bff4-vg527    4m           160Mi           
+booking Ready: 3
+
+## 11:40:36
+NAME                 REFERENCE                       TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 22%/60%   3         50        3          29m
+linkticket-main      Deployment/linkticket-main      cpu: 0%/70%    2         5         2          29m
+NAME                                CPU(cores)   MEMORY(bytes)   
+linkticket-booking-698dfcf9-9f2sv   106m         159Mi           
+linkticket-booking-698dfcf9-l58d9   2m           162Mi           
+linkticket-booking-698dfcf9-zbdtf   64m          162Mi           
+linkticket-main-55bc58bff4-m8vs8    2m           160Mi           
+linkticket-main-55bc58bff4-vg527    2m           160Mi           
+booking Ready: 3
+
+## 11:40:53
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 4%/60%   3         50        3          29m
+linkticket-main      Deployment/linkticket-main      cpu: 0%/70%   2         5         2          29m
+NAME                                CPU(cores)   MEMORY(bytes)   
+linkticket-booking-698dfcf9-9f2sv   4m           159Mi           
+linkticket-booking-698dfcf9-l58d9   26m          174Mi           
+linkticket-booking-698dfcf9-zbdtf   3m           162Mi           
+linkticket-main-55bc58bff4-m8vs8    2m           160Mi           
+linkticket-main-55bc58bff4-vg527    2m           160Mi           
+booking Ready: 3
+
+## 11:41:09
+NAME                 REFERENCE                       TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+linkticket-booking   Deployment/linkticket-booking   cpu: 0%/60%   3         50        3          29m
+linkticket-main      Deployment/linkticket-main      cpu: 1%/70%   2         5         2          29m
+NAME                                CPU(cores)   MEMORY(bytes)   
+linkticket-booking-698dfcf9-9f2sv   2m           159Mi           
+linkticket-booking-698dfcf9-l58d9   2m           174Mi           
+linkticket-booking-698dfcf9-zbdtf   2m           162Mi           
+linkticket-main-55bc58bff4-m8vs8    3m           160Mi           
+linkticket-main-55bc58bff4-vg527    2m           160Mi           
+booking Ready: 3
+

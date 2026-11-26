@@ -1,0 +1,52 @@
+# 01_precheck_aws
+# 수집 시각: 2026-11-26 10:33:39 +09:00
+# kube context: arn:aws:eks:ap-northeast-2:797260139437:cluster/linkticket-dev-eks
+
+PS> aws sts get-caller-identity --query "{Account:Account,Arn:Arn}"
+{
+    "Account": "797260139437",
+    "Arn": "arn:aws:iam::797260139437:user/linkticket-c"
+}
+
+PS> aws rds describe-db-instances --db-instance-identifier linkticket-dev-mariadb --query "DBInstances[0].{Status:DBInstanceStatus,Class:DBInstanceClass,Engine:EngineVersion,Encrypted:StorageEncrypted,DeletionProtection:DeletionProtection}"
+{
+    "Status": "available",
+    "Class": "db.t3.medium",
+    "Engine": "10.11.19",
+    "Encrypted": true,
+    "DeletionProtection": true
+}
+
+PS> aws elasticache describe-replication-groups --replication-group-id linkticket-dev-redis --query "ReplicationGroups[0].{Status:Status,TLS:TransitEncryptionEnabled,AtRest:AtRestEncryptionEnabled,Auth:AuthTokenEnabled}"
+{
+    "Status": "available",
+    "TLS": true,
+    "AtRest": true,
+    "Auth": true
+}
+
+PS> aws ecr describe-images --repository-name linkticket-app --query "imageDetails[].{Tags:imageTags[0],Pushed:imagePushedAt}" --output table
+----------------------------------------------------------------------------------
+|                                 DescribeImages                                 |
++-----------------------------------+--------------------------------------------+
+|              Pushed               |                   Tags                     |
++-----------------------------------+--------------------------------------------+
+|  2026-11-25T14:40:01.845000+09:00 |  75e5911513ad315c3da393b2b52cb3ebb3c5e62f  |
+|  2026-11-25T16:05:48.230000+09:00 |  d1af76b12439ded99a9b9081721a6c4d4d4e7af4  |
+|  2026-11-25T13:34:37.815000+09:00 |  8fcdc139c4a783b9da3ce0e9f6ed72e36cc910ee  |
+|  2026-11-24T16:59:56.417000+09:00 |  cf14c68412dfe7cdab7a54017b1b422675385278  |
+|  2026-11-24T17:18:47.601000+09:00 |  f8259aa987566cd358be439efd37421ced6326ce  |
++-----------------------------------+--------------------------------------------+
+
+PS> aws secretsmanager list-secrets --filters Key=name,Values=linkticket/dev --query "SecretList[].{Name:Name,KMS:KmsKeyId}" --output table
+------------------------------------------------------------------------------------------------------------------------
+|                                                      ListSecrets                                                     |
++-----------------------------------------------------------------------------------+----------------------------------+
+|                                        KMS                                        |              Name                |
++-----------------------------------------------------------------------------------+----------------------------------+
+|  arn:aws:kms:ap-northeast-2:797260139437:key/34d6bed8-1ad8-483a-8cdb-95ebfaae0f93 |  linkticket/dev/redis            |
+|  arn:aws:kms:ap-northeast-2:797260139437:key/34d6bed8-1ad8-483a-8cdb-95ebfaae0f93 |  linkticket/dev/db-app           |
+|  arn:aws:kms:ap-northeast-2:797260139437:key/34d6bed8-1ad8-483a-8cdb-95ebfaae0f93 |  linkticket/dev/django           |
+|  arn:aws:kms:ap-northeast-2:797260139437:key/34d6bed8-1ad8-483a-8cdb-95ebfaae0f93 |  linkticket/dev/argocd-repo-key  |
++-----------------------------------------------------------------------------------+----------------------------------+
+

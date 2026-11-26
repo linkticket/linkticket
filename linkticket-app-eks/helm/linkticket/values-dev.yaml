@@ -57,3 +57,6 @@ components:
       limits: {memory: 512Mi}
     autoscaling:
       maxReplicas: 16
+# GitOps 자동 배포에서는 DB Bootstrap을 별도로 실행
+dbBootstrap:
+  enabled: false

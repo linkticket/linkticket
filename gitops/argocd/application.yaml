@@ -16,3 +16,8 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: linkticket
+
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: false

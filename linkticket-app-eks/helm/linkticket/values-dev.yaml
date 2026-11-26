@@ -57,3 +57,4 @@ components:
       limits: {memory: 512Mi}
     autoscaling:
       maxReplicas: 16
+# GitOps config-only gate validation - no runtime configuration change

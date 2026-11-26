@@ -3,7 +3,7 @@
 
 image:
   repository: 797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-app   # 성민 님 ECR 확정 후 수정
-  tag: "bb811fd7a4149a9076e0d76af33d66c9581f7b48"                                                                  # CI가 커밋 SHA로 갱신
+  tag: "34a49a20e342774547619780e6c61df8cdc85d8b"                                                                  # CI가 커밋 SHA로 갱신
 
 config:
   # [1단계: 도메인·인증서 전] ALB 기본 주소(xxx.ap-northeast-2.elb.amazonaws.com, HTTP)로 동작 확인

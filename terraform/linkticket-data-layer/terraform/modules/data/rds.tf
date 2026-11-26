@@ -53,6 +53,15 @@ resource "aws_db_parameter_group" "this" {
     value = "FILE"
   }
 
+  # 6.2절 Connection 산정: 앱 최대 165(booking 50×3 + main 5×3), 앱 계정 상한 200
+  # MariaDB 기본값(메모리/24MB → t3.medium 약 152)으로는 HPA 최대치에서 거부 → 300, 앱 계정은 200으로 묶음
+  # 동적 파라미터라 재부팅 없이 즉시 적용
+  parameter {
+    name         = "max_connections"
+    value        = tostring(var.db_max_connections)
+    apply_method = "immediate"
+  }
+  
   # 슬로우 쿼리 로그 (부하 테스트 중 병목 쿼리 확인용)
   # parameter {
   #   name  = "slow_query_log"

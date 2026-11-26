@@ -43,9 +43,15 @@ variable "db_engine_version" {
 }
 
 variable "db_instance_class" {
-  description = "6.2절 Connection 산정 근거: max_connections 약 340 확보 (실제 값은 SHOW VARIABLES로 확인)"
+  description = "6.2절 Connection 산정. MariaDB 기본 max_connections = 메모리/24MB → t3.medium 약 152라서 db_max_connections로 별도 지정"
   type        = string
   default     = "db.t3.medium"
+}
+
+variable "db_max_connections" {
+  description = "앱 최대 연결(165) + 앱 계정 상한(200) + 관리·모니터링 여유. 메모리 대비 과하면 FreeableMemory 확인"
+  type        = number
+  default     = 300
 }
 
 variable "db_allocated_storage" {

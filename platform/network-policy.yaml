@@ -149,7 +149,7 @@ spec:
         - protocol: TCP
           port: 6379
 ---
-# 5. Prometheus 메트릭 수집 전용 정책 (격리된 Pod도 TCP 9102 수집 유지)
+# 5. Prometheus 메트릭 수집 전용 정책 (격리 Pod 제외, 완전 격리 적용)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -161,6 +161,8 @@ spec:
       - key: app
         operator: In
         values: ["main", "booking", "main-service", "booking-service"]
+      - key: security.linkticket.io/quarantine
+        operator: DoesNotExist
   policyTypes:
     - Ingress
   ingress:

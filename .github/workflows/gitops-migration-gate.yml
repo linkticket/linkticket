@@ -76,8 +76,9 @@ jobs:
           fi
 
           if [[ "$BASE_IMAGE" == "$TARGET_IMAGE" ]]; then
-            echo "::error::GitOps values changed without an image update."
-            exit 1
+            echo "Configuration-only change; migration approval not required."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
           for SHA in "$BASE_IMAGE" "$TARGET_IMAGE"; do

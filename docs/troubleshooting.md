@@ -420,3 +420,50 @@ data 계층에 Argo CD 키 보관 시크릿(`linkticket/dev/argocd-repo`)을 추
 - 공유 계층(dev/data)에 리소스를 추가하기 전에 **같은 목적의 리소스가 이미 있는지** 확인한다.
 - 수동으로 생긴 리소스는 지우고 다시 만들지 말고 import로 가져온다. plan에서 `-/+`(재생성)가 없는지 반드시 본다.
 - apply는 코드가 main에 머지된 뒤 main에서 한다(코드와 공용 tfstate 불일치 방지).
+
+
+## 18. DB 초기화 Job PermissionError (RDS CA 번들)
+
+- 증상: db-bootstrap Job이 `PermissionError: /etc/ssl/rds/global-bundle.pem`으로 실패
+- 원인: `ADD`로 받은 CA 번들 디렉터리 권한이 root 전용이라 비root 사용자(10001)가 읽지 못함
+- 조치: Dockerfile에서 디렉터리 0755, 파일 0644로 지정하고 빌드 단계에서 `USER 10001`로 읽기 검사 (PR #28)
+- 증적: 09_db_bootstrap_fail_ca_permission.txt
+
+## 19. 좌석 조회가 booking이 아니라 main으로 라우팅됨
+
+- 증상: `/api/schedules/1/seats/`가 main의 HTML 404를 반환
+- 원인: AWS LBC 규칙 우선순위는 Exact → Prefix(긴 것 먼저) → ImplementationSpecific(매니페스트 순서). main의 Prefix `/`가 booking의 ImplementationSpecific 경로보다 앞에 놓임
+- 조치: main 경로를 `/*` ImplementationSpecific으로 바꿔 맨 뒤로 보냄(PR #30), 규칙 순서 단위 테스트 2개 추가
+- 확인: ALB 규칙 booking 1~4, main 5 / booking 로그에 해당 요청 200
+
+## 20. 관리 명령(seed_loadtest)이 Redis 연결 실패
+
+- 증상: `Error 111 connecting to 127.0.0.1:6379`
+- 원인: main 파드에는 `REDIS_URL`이 없음(SESSION_BACKEND=db라 main은 Redis 미사용). 설정이 없으면 localhost 기본값으로 접속
+- 조치: 그 명령이 쓰는 의존성에 접근 가능한 워크로드(booking)에서 실행
+- 함께 기록: 롤아웃 중에는 `items[0]`이 종료 중인 파드를 고를 수 있음 → `--sort-by=.metadata.creationTimestamp`로 가장 최근 파드 선택. 파드 안 `/tmp/sessions.json`은 복사 후 즉시 삭제
+
+## 21. 앱 최대 DB 연결 수가 RDS 한도를 넘음
+
+- 증상(예방): HPA 최대치에서 앱 연결 165 > max_connections 152
+- 원인: RDS MariaDB 기본값 = 메모리/24MB (MySQL 공식 12MB와 다름) → db.t3.medium 약 152
+- 조치: 파라미터 그룹 `max_connections=300`(동적, 재부팅 없음). 앱 계정 `MAX_USER_CONNECTIONS 200`은 유지 → 나머지는 관리·마이그레이션 여유
+- 확인: `SHOW VARIABLES LIKE 'max_connections'` → 300. 부하 중 최대 연결 87
+
+## 22. 지속 부하(300rps)에서 502·지연 급증, 노드 확장 실패
+
+- 증상: p95 16.6s, 502 2,133건(2.64%), booking 50개 중 23개 Pending
+- 원인
+  1. 파드 3개(약 150rps) 한계를 넘은 뒤 대기열 누적 → readiness `/ready` 5초 초과 → ALB 대상 제외 반복 → 남은 파드에 부하 집중
+  2. requests 250m 대비 실사용 0.2~0.6 core → HPA가 50개까지 과잉 확장
+  3. 계정 On-Demand vCPU 한도 16(VcpuLimitExceeded), Spot 서비스 연결 역할 없음, t3a.micro(파드 4개 한도) 선택
+- 조치: booking requests 500m·maxReplicas 16(values-dev), 태환님 Spot 활성화·micro/small 제외·NodePool cpu 32
+- 결과: 같은 조건에서 p95 80ms, 오류 0/89,099건, 최대 13파드
+- 참고: gunicorn `max_requests=2000`에 의한 worker 교체(`Booting worker`)는 정상 동작이며 502 원인 아님
+- 증적: 14~20
+
+## 23. PowerShell 5 사용 시 주의
+
+- `Tee-Object`·`>`는 UTF-16으로 저장 → GitHub에서 바이너리로 표시. `Out-File -Encoding utf8` 또는 저장 후 UTF-8 변환
+- 다른 프로그램에 넘기는 인자 안의 `\"`는 깨짐 → here-string(`@' ... '@`)을 표준입력으로 전달 (`kubectl exec -i ... -- python manage.py shell`)
+- 새 창은 `C:\Windows\system32`에서 시작하고 변수(`$ALB`), `AWS_PROFILE`/리전도 창마다 따로 → 창을 열면 `cd`와 변수 지정부터

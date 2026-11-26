@@ -38,7 +38,12 @@ RUN apt-get update \
  && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app
 
 # RDS 전 리전 CA 번들 (AWS 공식 배포 경로)
+# ADD --chmod는 암묵적으로 만든 상위 디렉터리(/etc/ssl/rds)에도 644를 적용해 실행(x) 비트가 빠진다.
+# 그러면 non-root(10001)가 디렉터리를 통과하지 못해 stat에서 PermissionError → 디렉터리를 먼저 755로 만든다.
+# (로컬 compose는 DB_SSL_CA를 비워 이 경로를 쓰지 않아 EKS 첫 배포에서 발견됨: 트러블슈팅 18)
+RUN install -d -m 0755 /etc/ssl/rds
 ADD --chmod=644 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /etc/ssl/rds/global-bundle.pem
+RUN chmod 0755 /etc/ssl/rds
 
 COPY --from=build /install /usr/local
 
@@ -54,6 +59,8 @@ RUN LINKTICKET_BUILD=1 python manage.py collectstatic --noinput \
  && chown -R app:app /app/staticfiles /app/media
 
 USER 10001:10001
+# 회귀 방지: 앱 사용자로 CA 번들을 읽을 수 없으면 이미지 빌드 자체를 실패시킨다
+RUN test -r /etc/ssl/rds/global-bundle.pem && head -c 27 /etc/ssl/rds/global-bundle.pem | grep -q "BEGIN CERTIFICATE"
 # 8000: 앱(ALB 대상) / 9102: Prometheus 메트릭(클러스터 내부 전용)
 EXPOSE 8000 9102
 

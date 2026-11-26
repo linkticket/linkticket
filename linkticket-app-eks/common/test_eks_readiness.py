@@ -340,8 +340,43 @@ class RoutingConsistencyTests(SimpleTestCase):
         base = Path(settings.BASE_DIR)
         values = yaml.safe_load((base / "helm/linkticket/values.yaml").read_text(encoding="utf-8"))
         cls.ingress_paths = [(p["path"], p["pathType"]) for p in values["ingress"]["bookingPaths"]]
+        main = values["ingress"]["mainPath"]
+        # AWS LBC 규칙 순서: Exact → Prefix(경로 긴 순) → ImplementationSpecific(매니페스트 순). 먼저 맞는 규칙이 이긴다.
+        rules = [(p, t, "booking") for p, t in cls.ingress_paths] + [(main["path"], main["pathType"], "main")]
+        order = {"Exact": 0, "Prefix": 1, "ImplementationSpecific": 2}
+        exact = [r for r in rules if r[1] == "Exact"]
+        prefix = sorted([r for r in rules if r[1] == "Prefix"], key=lambda r: -len(r[0]))
+        impl = [r for r in rules if r[1] == "ImplementationSpecific"]
+        cls.alb_rules = exact + prefix + impl
+        assert all(r[1] in order for r in rules)
         cls.nginx = (base / "deploy/local/nginx.conf").read_text(encoding="utf-8")
         cls.booking_urls = [reverse(name, kwargs=kw, urlconf="config.urls") for name, kw in cls.BOOKING_URLS.items()]
+
+    @staticmethod
+    def _alb_match(url, path, path_type):
+        import re
+
+        if path_type == "Exact":
+            return url == path
+        if path_type == "Prefix":
+            return path == "/" or url == path or url.startswith(path.rstrip("/") + "/")
+        return re.fullmatch(re.escape(path).replace(r"\*", ".*"), url) is not None
+
+    def alb_backend(self, url):
+        for path, path_type, backend in self.alb_rules:
+            if self._alb_match(url, path, path_type):
+                return backend
+        return None
+
+    def test_alb_rule_order_sends_booking_urls_to_booking(self):
+        for url in self.booking_urls:
+            with self.subTest(url=url):
+                self.assertEqual(self.alb_backend(url), "booking")
+
+    def test_alb_rule_order_sends_other_urls_to_main(self):
+        for url in self.MAIN_URLS:
+            with self.subTest(url=url):
+                self.assertEqual(self.alb_backend(url), "main")
 
     def alb_routes_to_booking(self, url):
         import re

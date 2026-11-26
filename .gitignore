@@ -1,5 +1,4 @@
-@"
-# ---- Terraform ----
+﻿# Terraform
 **/.terraform/
 *.tfstate
 *.tfstate.*
@@ -11,22 +10,36 @@
 crash.log
 crash.*.log
 
-# ---- Python ----
+# Python
 .venv/
 venv/
 __pycache__/
 *.pyc
 
-# ---- 비밀값·로컬 산출물 ----
+# Environment
 *.env
 .env.*
 !.env.example
+
+# Project generated files
 loadtest/out/
 rendered.yaml
 db.sqlite3
 
-# ---- OS/에디터 ----
+# OS and IDE
 Thumbs.db
 .idea/
 .vscode/
-"@ | Set-Content -Encoding utf8 .gitignore
+
+# Security scan reports
+trivy*.json
+trivy*.log
+
+# Helm generated files
+falco-rendered*.yaml
+
+# Backup and temporary files
+*.bak*
+quarantine-*.tar
+grafana-secret-backup.yaml
+-c

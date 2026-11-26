@@ -1,0 +1,154 @@
+controller:
+  kind: daemonset
+
+driver:
+  enabled: true
+  kind: auto
+
+collectors:
+  enabled: true
+  kubernetes:
+    enabled: true
+
+falco:
+  priority: notice
+  json_output: true
+  time_format_iso_8601: true
+  stdout_output:
+    enabled: true
+  syslog_output:
+    enabled: false
+  log_stderr: true
+  log_syslog: false
+
+metrics:
+  enabled: true
+
+serviceMonitor:
+  create: true
+  labels:
+    release: kube-prometheus-stack
+  interval: 15s
+  path: /metrics
+  endpointPort: metrics
+
+falcosidekick:
+   enabled: true
+   config:
+    talon:
+      address: http://falco-talon:2803
+
+customRules:
+  linkticket-runtime.yaml: |-
+    - rule: LinkTicket Shell Spawned in Container
+      desc: Detect shell execution inside a container
+      condition: >
+        container.id != host and
+        evt.type in (execve, execveat) and
+        proc.name in (bash, sh, dash, zsh, ash)
+      output: >
+        Shell spawned inside container
+        (user=%user.name command=%proc.cmdline namespace=%k8s.ns.name pod=%k8s.pod.name pod_uid=%k8s.pod.uid container=%container.name container_id=%container.id)
+      priority: WARNING
+      tags: [container, process, linkticket]
+
+    - rule: LinkTicket Sensitive File Read
+      desc: Detect reads of sensitive system files inside a container
+      condition: >
+        container.id != host and
+        evt.type in (open, openat, openat2) and
+        evt.is_open_read=true and
+        fd.name in (/etc/shadow, /etc/sudoers, /root/.ssh/authorized_keys)
+      output: >
+        Sensitive file read inside container
+        (user=%user.name file=%fd.name process=%proc.name namespace=%k8s.ns.name pod=%k8s.pod.name pod_uid=%k8s.pod.uid container=%container.name container_id=%container.id)
+      priority: WARNING
+      tags: [container, filesystem, linkticket]
+
+    - rule: LinkTicket Package Manager Executed
+      desc: Detect package manager execution inside a container
+      condition: >
+        container.id != host and
+        evt.type in (execve, execveat) and
+        proc.name in (apt, apt-get, apk, yum, dnf, rpm, dpkg)
+      output: >
+        Package manager executed inside container
+        (user=%user.name command=%proc.cmdline namespace=%k8s.ns.name pod=%k8s.pod.name pod_uid=%k8s.pod.uid container=%container.name container_id=%container.id)
+      priority: NOTICE
+      tags: [container, process, linkticket]
+
+    - rule: LinkTicket Network Utility Executed
+      desc: Detect netcat and socat execution inside a container
+      condition: >
+        container.id != host and
+        evt.type in (execve, execveat) and
+        proc.name in (nc, ncat, netcat, socat)
+      output: >
+        Network utility executed inside container
+        (user=%user.name command=%proc.cmdline namespace=%k8s.ns.name pod=%k8s.pod.name pod_uid=%k8s.pod.uid container=%container.name container_id=%container.id)
+      priority: WARNING
+      tags: [container, network, linkticket]
+
+responseActions:
+  enabled: true
+
+falco-talon:
+  replicaCount: 1
+
+  rbac:
+    namespaces: ["get"]
+    pods: ["get", "patch"]
+    podsEphemeralcontainers: []
+    nodes: []
+    podsLog: []
+    podsExec: []
+    podsEviction: []
+    events: ["create", "patch"]
+    daemonsets: []
+    deployments: []
+    replicasets: []
+    statefulsets: []
+    networkpolicies: []
+    caliconetworkpolicies: []
+    ciliumnetworkpolicies: []
+    roles: []
+    clusterroles: []
+    configmaps: []
+    secrets: []
+    leases: ["get", "create", "update"]
+
+  config:
+    defaultNotifiers:
+      - k8sevents
+
+    rulesOverride: |-
+      - rule: LinkTicket Sensitive File Read
+        description: Quarantine LinkTicket pod after sensitive file access
+        match:
+          rules:
+            - LinkTicket Sensitive File Read
+          output_fields:
+            - k8s.ns.name=linkticket
+        actions:
+          - action: Quarantine LinkTicket Pod
+            actionner: kubernetes:label
+            parameters:
+              labels:
+                security.linkticket.io/quarantine: "true"
+
+      - rule: LinkTicket Network Utility Executed
+        description: Quarantine LinkTicket pod after network utility execution
+        match:
+          rules:
+            - LinkTicket Network Utility Executed
+          output_fields:
+            - k8s.ns.name=linkticket
+        actions:
+          - action: Quarantine LinkTicket Pod
+            actionner: kubernetes:label
+            parameters:
+              labels:
+                security.linkticket.io/quarantine: "true"
+
+
+podPriorityClassName: system-node-critical

@@ -1,0 +1,90 @@
+{
+  "uid": "linkticket-falco-security",
+  "title": "LINKTICKET - Falco \ubcf4\uc548 \ubaa8\ub2c8\ud130\ub9c1",
+  "tags": ["linkticket", "falco", "security"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "\ubcf4\uc548 \uaddc\uce59\ubcc4 \ud0d0\uc9c0 \ud69f\uc218",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 0},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (rule_name) (falcosecurity_falco_rules_matches_total)",
+          "legendFormat": "{{rule_name}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Falco CPU \uc0ac\uc6a9\ub960 (%)",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 0},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "falcosecurity_falco_cpu_usage_ratio * 100",
+          "legendFormat": "{{pod}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Falco \uba54\ubaa8\ub9ac \uc0ac\uc6a9\ub7c9 (MiB)",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 9},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "falcosecurity_falco_memory_rss_bytes / 1024 / 1024",
+          "legendFormat": "{{pod}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Falco \uc774\ubca4\ud2b8 \uc720\uc2e4 \uc218",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 9},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "falcosecurity_scap_n_drops_total",
+          "legendFormat": "{{pod}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "\ubcf4\uc548 \uc774\ubca4\ud2b8 \ucd08\ub2f9 \ud0d0\uc9c0\uc728",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 9, "w": 24, "x": 0, "y": 18},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (rule_name) (rate(falcosecurity_falco_rules_matches_total[5m]))",
+          "legendFormat": "{{rule_name}}",
+          "range": true
+        }
+      ]
+    }
+  ]
+}

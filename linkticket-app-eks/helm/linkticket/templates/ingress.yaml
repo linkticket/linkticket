@@ -1,7 +1,7 @@
 {{- if .Values.ingress.enabled }}
 {{- $fullname := include "linkticket.fullname" . }}
 # ALB 경로 분기 (계획서의 /api/booking/* 는 코드에 없으므로 실제 경로 사용)
-#   booking 경로를 먼저, 마지막에 / → main. 헬스체크는 두 서비스 모두 /ready
+#   booking 경로를 먼저, 마지막에 /* → main. 헬스체크는 두 서비스 모두 /ready
 #   metrics(9102) 포트는 여기서 참조하지 않으므로 외부로 노출되지 않는다
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -31,8 +31,12 @@ spec:
                 port:
                   name: http
           {{- end }}
-          - path: /
-            pathType: Prefix
+          # main 기본 경로를 Prefix "/"로 두면 안 된다: AWS LBC는 규칙을 Exact → Prefix(긴 순) → ImplementationSpecific
+          # (매니페스트 순) 순서로 만든다. Prefix "/"가 ImplementationSpecific인 "/api/schedules/*/seats/"보다
+          # 먼저 평가돼 좌석 조회가 main으로 가버린다(11/26 첫 배포에서 발견: 트러블슈팅 19).
+          # → main도 ImplementationSpecific "/*"로 두고 booking 와일드카드 경로 뒤에 나열한다.
+          - path: {{ .Values.ingress.mainPath.path | quote }}
+            pathType: {{ .Values.ingress.mainPath.pathType }}
             backend:
               service:
                 name: {{ $fullname }}-main

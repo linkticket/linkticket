@@ -203,6 +203,8 @@ ingress:
     - {path: /api/seats, pathType: Prefix}
     - {path: /api/reservations, pathType: Prefix}
     - {path: /api/payments, pathType: Prefix}
+  # 나머지 전부 → main. ImplementationSpecific이어야 위 와일드카드 규칙 뒤에 평가된다 (ingress.yaml 주석 참고)
+  mainPath: {path: "/*", pathType: ImplementationSpecific}
 
 # ---------------------------------------------------------------------------
 # NetworkPolicy - 메트릭 수집 허용만 이 차트에 둔다(기본 off).

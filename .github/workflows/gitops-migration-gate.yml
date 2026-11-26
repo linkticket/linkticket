@@ -138,7 +138,7 @@ jobs:
               if . == null then
                 false
               else
-                (.state == "APPROVED" and .commit_id == $sha)
+                (.state == "APPROVED" and ((.body // "" | (try capture("(?m)^DB-MIGRATION-APPROVED-SHA:[ \t]*(?<approved_sha>[0-9a-f]{40})[ \t]*$").approved_sha catch "") ) == $sha))
               end
             ' <<< "$REVIEWS")"
 

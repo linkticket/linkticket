@@ -43,8 +43,8 @@ media:
   # claimName: linkticket-media   # EFS StorageClass(RWX)로 만든 PVC
 
 serviceMonitor:
-  enabled: false        # 첫 배포: 수빈 님 모니터링 스택 준비 후 true로
-  namespace: linkticket # AppProject 범위(linkticket) 안에 생성
+  enabled: true
+  namespace: linkticket
 
 # 11/26 지속 부하(300rps) 결과 반영
 #   - 실측 파드당 CPU 0.2~0.6 core → requests 250m이면 HPA가 과하게 확장(50개)

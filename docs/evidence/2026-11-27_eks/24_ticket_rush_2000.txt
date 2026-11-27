@@ -1,0 +1,209 @@
+﻿
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: loadtest/k6/ticket_rush.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 2000 max VUs, 5m30s max duration (incl. graceful stop):
+              * ticket_open: 1 iterations for each of 2000 VUs (maxDuration: 5m0s, gracefulStop: 30s)
+
+
+Init          [  60% ] 1205/2000 VUs initialized
+ticket_open   [   0% ]
+
+running (0m00.3s), 1984/2000 VUs, 16 complete and 0 interrupted iterations
+ticket_open   [   1% ] 2000 VUs  0m00.3s/5m0s  0016/2000 iters, 1 per VU
+
+running (0m01.3s), 1864/2000 VUs, 136 complete and 0 interrupted iterations
+ticket_open   [   7% ] 2000 VUs  0m01.3s/5m0s  0136/2000 iters, 1 per VU
+
+running (0m02.3s), 1763/2000 VUs, 237 complete and 0 interrupted iterations
+ticket_open   [  12% ] 2000 VUs  0m02.3s/5m0s  0237/2000 iters, 1 per VU
+
+running (0m03.3s), 1661/2000 VUs, 339 complete and 0 interrupted iterations
+ticket_open   [  17% ] 2000 VUs  0m03.3s/5m0s  0339/2000 iters, 1 per VU
+
+running (0m04.3s), 1592/2000 VUs, 408 complete and 0 interrupted iterations
+ticket_open   [  20% ] 2000 VUs  0m04.3s/5m0s  0408/2000 iters, 1 per VU
+
+running (0m05.3s), 1509/2000 VUs, 491 complete and 0 interrupted iterations
+ticket_open   [  25% ] 2000 VUs  0m05.3s/5m0s  0491/2000 iters, 1 per VU
+
+running (0m06.3s), 1439/2000 VUs, 561 complete and 0 interrupted iterations
+ticket_open   [  28% ] 2000 VUs  0m06.3s/5m0s  0561/2000 iters, 1 per VU
+
+running (0m07.3s), 1373/2000 VUs, 627 complete and 0 interrupted iterations
+ticket_open   [  31% ] 2000 VUs  0m07.3s/5m0s  0627/2000 iters, 1 per VU
+
+running (0m08.3s), 1324/2000 VUs, 676 complete and 0 interrupted iterations
+ticket_open   [  34% ] 2000 VUs  0m08.3s/5m0s  0676/2000 iters, 1 per VU
+
+running (0m09.3s), 1263/2000 VUs, 737 complete and 0 interrupted iterations
+ticket_open   [  37% ] 2000 VUs  0m09.3s/5m0s  0737/2000 iters, 1 per VU
+
+running (0m10.3s), 1189/2000 VUs, 811 complete and 0 interrupted iterations
+ticket_open   [  41% ] 2000 VUs  0m10.3s/5m0s  0811/2000 iters, 1 per VU
+
+running (0m11.3s), 1107/2000 VUs, 893 complete and 0 interrupted iterations
+ticket_open   [  45% ] 2000 VUs  0m11.3s/5m0s  0894/2000 iters, 1 per VU
+
+running (0m12.3s), 0993/2000 VUs, 1007 complete and 0 interrupted iterations
+ticket_open   [  50% ] 2000 VUs  0m12.3s/5m0s  1007/2000 iters, 1 per VU
+
+running (0m13.3s), 0944/2000 VUs, 1056 complete and 0 interrupted iterations
+ticket_open   [  53% ] 2000 VUs  0m13.3s/5m0s  1056/2000 iters, 1 per VU
+
+running (0m14.3s), 0910/2000 VUs, 1090 complete and 0 interrupted iterations
+ticket_open   [  55% ] 2000 VUs  0m14.3s/5m0s  1090/2000 iters, 1 per VU
+
+running (0m15.3s), 0868/2000 VUs, 1132 complete and 0 interrupted iterations
+ticket_open   [  57% ] 2000 VUs  0m15.3s/5m0s  1132/2000 iters, 1 per VU
+
+running (0m16.3s), 0825/2000 VUs, 1175 complete and 0 interrupted iterations
+ticket_open   [  59% ] 2000 VUs  0m16.3s/5m0s  1175/2000 iters, 1 per VU
+
+running (0m17.3s), 0790/2000 VUs, 1210 complete and 0 interrupted iterations
+ticket_open   [  60% ] 2000 VUs  0m17.3s/5m0s  1210/2000 iters, 1 per VU
+
+running (0m18.3s), 0754/2000 VUs, 1246 complete and 0 interrupted iterations
+ticket_open   [  62% ] 2000 VUs  0m18.3s/5m0s  1246/2000 iters, 1 per VU
+
+running (0m19.3s), 0715/2000 VUs, 1285 complete and 0 interrupted iterations
+ticket_open   [  64% ] 2000 VUs  0m19.3s/5m0s  1285/2000 iters, 1 per VU
+
+running (0m20.3s), 0679/2000 VUs, 1321 complete and 0 interrupted iterations
+ticket_open   [  66% ] 2000 VUs  0m20.3s/5m0s  1321/2000 iters, 1 per VU
+
+running (0m21.3s), 0638/2000 VUs, 1362 complete and 0 interrupted iterations
+ticket_open   [  68% ] 2000 VUs  0m21.3s/5m0s  1362/2000 iters, 1 per VU
+
+running (0m22.3s), 0592/2000 VUs, 1408 complete and 0 interrupted iterations
+ticket_open   [  70% ] 2000 VUs  0m22.3s/5m0s  1408/2000 iters, 1 per VU
+
+running (0m23.3s), 0524/2000 VUs, 1476 complete and 0 interrupted iterations
+ticket_open   [  74% ] 2000 VUs  0m23.3s/5m0s  1476/2000 iters, 1 per VU
+
+running (0m24.3s), 0423/2000 VUs, 1577 complete and 0 interrupted iterations
+ticket_open   [  79% ] 2000 VUs  0m24.3s/5m0s  1577/2000 iters, 1 per VU
+
+running (0m25.3s), 0331/2000 VUs, 1669 complete and 0 interrupted iterations
+ticket_open   [  83% ] 2000 VUs  0m25.3s/5m0s  1669/2000 iters, 1 per VU
+
+running (0m26.3s), 0234/2000 VUs, 1766 complete and 0 interrupted iterations
+ticket_open   [  88% ] 2000 VUs  0m26.3s/5m0s  1766/2000 iters, 1 per VU
+
+running (0m27.3s), 0128/2000 VUs, 1872 complete and 0 interrupted iterations
+ticket_open   [  94% ] 2000 VUs  0m27.3s/5m0s  1872/2000 iters, 1 per VU
+k6 : time="2026-11-27T13:52:01+09:00" level=warning msg="Request Failed" error="Post \"http://k8s-linktick-linktick-d92
+8164795-874793886.ap-northeast-2.elb.amazonaws.com/api/seats/788/hold/\": read tcp 192.168.31.118:63646->13.124.53.128:
+80: wsarecv: A connection attempt failed because the connected party did not properly respond after a period of time, o
+r established connection failed because connected host has failed to respond."
+위치 줄:1 문자:1
++ k6 run -e BASE_URL=http://$ALB -e USERS=2000 -e ARRIVAL_SECONDS=10 lo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (time="2026-11-2...ed to respond.":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+running (0m28.3s), 0049/2000 VUs, 1951 complete and 0 interrupted iterations
+ticket_open   [  98% ] 2000 VUs  0m28.3s/5m0s  1951/2000 iters, 1 per VU
+
+running (0m29.3s), 0002/2000 VUs, 1998 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m29.3s/5m0s  1998/2000 iters, 1 per VU
+
+running (0m30.3s), 0001/2000 VUs, 1999 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m30.3s/5m0s  1999/2000 iters, 1 per VU
+
+running (0m31.3s), 0001/2000 VUs, 1999 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m31.3s/5m0s  1999/2000 iters, 1 per VU
+
+running (0m32.3s), 0001/2000 VUs, 1999 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m32.3s/5m0s  1999/2000 iters, 1 per VU
+
+running (0m33.3s), 0001/2000 VUs, 1999 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m33.3s/5m0s  1999/2000 iters, 1 per VU
+
+running (0m34.3s), 0001/2000 VUs, 1999 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m34.3s/5m0s  1999/2000 iters, 1 per VU
+
+running (0m35.3s), 0001/2000 VUs, 1999 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m35.3s/5m0s  1999/2000 iters, 1 per VU
+
+running (0m36.3s), 0001/2000 VUs, 1999 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m36.3s/5m0s  1999/2000 iters, 1 per VU
+
+running (0m37.3s), 0001/2000 VUs, 1999 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m37.3s/5m0s  1999/2000 iters, 1 per VU
+
+running (0m38.3s), 0001/2000 VUs, 1999 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m38.3s/5m0s  1999/2000 iters, 1 per VU
+
+running (0m39.3s), 0001/2000 VUs, 1999 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m39.3s/5m0s  1999/2000 iters, 1 per VU
+
+running (0m40.3s), 0001/2000 VUs, 1999 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m40.3s/5m0s  1999/2000 iters, 1 per VU
+
+
+  █ THRESHOLDS 
+
+    hold_rate_limited
+    ✓ 'count==0' count=0
+
+    hold_success
+    ✓ 'count<=500' count=500
+
+    http_req_duration{name:seat_hold}
+    ✗ 'p(95)<500' p(95)=11.29s
+    ✗ 'p(99)<1000' p(99)=11.86s
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.01%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 5178   125.98746/s
+    checks_succeeded...: 99.98% 5177 out of 5178
+    checks_failed......: 0.01%  1 out of 5178
+
+    ✗ hold 200 or 409
+      ↳  99% — ✓ 5177 / ✗ 1
+
+    CUSTOM
+    hold_conflict..................: 4677   113.79748/s
+    hold_rate_limited..............: 0      0/s
+    hold_success...................: 500    12.165649/s
+    time_to_seat_ms................: avg=918.75ms p(50)=513ms    p(95)=3s     p(99)=4.97s  max=6.44s 
+    users_gave_up..................: 1500   36.496947/s
+
+    HTTP
+    http_req_duration..............: avg=2.27s    p(50)=238.41ms p(95)=10.96s p(99)=11.85s max=21.56s
+      { expected_response:true }...: avg=2.26s    p(50)=238.39ms p(95)=10.96s p(99)=11.84s max=18.75s
+      { name:seat_hold }...........: avg=2.38s    p(50)=220.47ms p(95)=11.29s p(99)=11.86s max=21.56s
+    http_req_failed................: 0.01%  1 out of 7178
+    http_reqs......................: 7178   174.650056/s
+
+    EXECUTION
+    iteration_duration.............: avg=14.07s   p(50)=12.27s   p(95)=27.61s p(99)=28.78s max=41.09s
+    iterations.....................: 2000   48.662596/s
+    vus............................: 1      min=0         max=1984
+    vus_max........................: 2000   min=1205      max=2000
+
+    NETWORK
+    data_received..................: 119 MB 2.9 MB/s
+    data_sent......................: 3.5 MB 86 kB/s
+
+
+
+
+running (0m41.1s), 0000/2000 VUs, 2000 complete and 0 interrupted iterations
+ticket_open ✓ [ 100% ] 2000 VUs  0m41.1s/5m0s  2000/2000 iters, 1 per VU
+time="2026-11-27T13:52:15+09:00" level=error msg="thresholds on metrics 'http_req_duration{name:seat_hold}' have been c
+rossed"

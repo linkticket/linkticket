@@ -1,0 +1,142 @@
+﻿
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: loadtest/k6/ticket_rush.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 2000 max VUs, 5m30s max duration (incl. graceful stop):
+              * ticket_open: 1 iterations for each of 2000 VUs (maxDuration: 5m0s, gracefulStop: 30s)
+
+
+Init          [  59% ] 1183/2000 VUs initialized
+ticket_open   [   0% ]
+
+running (0m00.3s), 1977/2000 VUs, 23 complete and 0 interrupted iterations
+ticket_open   [   1% ] 2000 VUs  0m00.3s/5m0s  0023/2000 iters, 1 per VU
+
+running (0m01.3s), 1786/2000 VUs, 214 complete and 0 interrupted iterations
+ticket_open   [  11% ] 2000 VUs  0m01.3s/5m0s  0214/2000 iters, 1 per VU
+
+running (0m02.3s), 1640/2000 VUs, 360 complete and 0 interrupted iterations
+ticket_open   [  18% ] 2000 VUs  0m02.3s/5m0s  0360/2000 iters, 1 per VU
+
+running (0m03.3s), 1498/2000 VUs, 502 complete and 0 interrupted iterations
+ticket_open   [  25% ] 2000 VUs  0m03.3s/5m0s  0502/2000 iters, 1 per VU
+
+running (0m04.3s), 1346/2000 VUs, 654 complete and 0 interrupted iterations
+ticket_open   [  33% ] 2000 VUs  0m04.3s/5m0s  0654/2000 iters, 1 per VU
+
+running (0m05.3s), 1161/2000 VUs, 839 complete and 0 interrupted iterations
+ticket_open   [  42% ] 2000 VUs  0m05.3s/5m0s  0839/2000 iters, 1 per VU
+
+running (0m06.3s), 0973/2000 VUs, 1027 complete and 0 interrupted iterations
+ticket_open   [  51% ] 2000 VUs  0m06.3s/5m0s  1027/2000 iters, 1 per VU
+
+running (0m07.3s), 0793/2000 VUs, 1207 complete and 0 interrupted iterations
+ticket_open   [  60% ] 2000 VUs  0m07.3s/5m0s  1207/2000 iters, 1 per VU
+
+running (0m08.3s), 0607/2000 VUs, 1393 complete and 0 interrupted iterations
+ticket_open   [  70% ] 2000 VUs  0m08.3s/5m0s  1393/2000 iters, 1 per VU
+
+running (0m09.3s), 0437/2000 VUs, 1563 complete and 0 interrupted iterations
+ticket_open   [  78% ] 2000 VUs  0m09.3s/5m0s  1563/2000 iters, 1 per VU
+
+running (0m10.3s), 0260/2000 VUs, 1740 complete and 0 interrupted iterations
+ticket_open   [  87% ] 2000 VUs  0m10.3s/5m0s  1740/2000 iters, 1 per VU
+
+running (0m11.3s), 0051/2000 VUs, 1949 complete and 0 interrupted iterations
+ticket_open   [  97% ] 2000 VUs  0m11.3s/5m0s  1949/2000 iters, 1 per VU
+
+running (0m12.3s), 0005/2000 VUs, 1995 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m12.3s/5m0s  1995/2000 iters, 1 per VU
+
+running (0m13.3s), 0005/2000 VUs, 1995 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m13.3s/5m0s  1995/2000 iters, 1 per VU
+
+running (0m14.3s), 0005/2000 VUs, 1995 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m14.3s/5m0s  1995/2000 iters, 1 per VU
+
+running (0m15.3s), 0005/2000 VUs, 1995 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m15.3s/5m0s  1995/2000 iters, 1 per VU
+
+running (0m16.3s), 0004/2000 VUs, 1996 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m16.3s/5m0s  1996/2000 iters, 1 per VU
+
+running (0m17.3s), 0003/2000 VUs, 1997 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m17.3s/5m0s  1997/2000 iters, 1 per VU
+
+running (0m18.3s), 0002/2000 VUs, 1998 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m18.3s/5m0s  1998/2000 iters, 1 per VU
+
+running (0m19.3s), 0002/2000 VUs, 1998 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m19.3s/5m0s  1998/2000 iters, 1 per VU
+
+running (0m20.3s), 0002/2000 VUs, 1998 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m20.3s/5m0s  1998/2000 iters, 1 per VU
+
+running (0m21.3s), 0002/2000 VUs, 1998 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m21.3s/5m0s  1998/2000 iters, 1 per VU
+
+running (0m22.3s), 0002/2000 VUs, 1998 complete and 0 interrupted iterations
+ticket_open   [ 100% ] 2000 VUs  0m22.3s/5m0s  1998/2000 iters, 1 per VU
+
+
+  █ THRESHOLDS 
+
+    hold_rate_limited
+    ✓ 'count==0' count=0
+
+    hold_success
+    ✓ 'count<=500' count=499
+
+    http_req_duration{name:seat_hold}
+    ✓ 'p(95)<500' p(95)=300.63ms
+    ✓ 'p(99)<1000' p(99)=507.35ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 5196    223.739127/s
+    checks_succeeded...: 100.00% 5196 out of 5196
+    checks_failed......: 0.00%   0 out of 5196
+
+    ✓ hold 200 or 409
+
+    CUSTOM
+    hold_conflict..................: 4697   202.252248/s
+    hold_rate_limited..............: 0      0/s
+    hold_success...................: 499    21.486879/s
+    time_to_seat_ms................: avg=250.25ms p(50)=97ms    p(95)=840.99ms p(99)=1.03s    max=1.22s   
+    users_gave_up..................: 1501   64.632877/s
+
+    HTTP
+    http_req_duration..............: avg=77.28ms  p(50)=29.06ms p(95)=302.73ms p(99)=509.37ms max=13.99s  
+      { expected_response:true }...: avg=77.28ms  p(50)=29.06ms p(95)=302.73ms p(99)=509.37ms max=13.99s  
+      { name:seat_hold }...........: avg=61.76ms  p(50)=21.26ms p(95)=300.63ms p(99)=507.35ms max=553.03ms
+    http_req_failed................: 0.00%  0 out of 7196
+    http_reqs......................: 7196   309.858883/s
+
+    EXECUTION
+    iteration_duration.............: avg=6.1s     p(50)=6.14s   p(95)=11.09s   p(99)=11.55s   max=23.22s  
+    iterations.....................: 2000   86.119756/s
+    vus............................: 2      min=0         max=1977
+    vus_max........................: 2000   min=1184      max=2000
+
+    NETWORK
+    data_received..................: 119 MB 5.1 MB/s
+    data_sent......................: 3.6 MB 153 kB/s
+
+
+
+
+running (0m23.2s), 0000/2000 VUs, 2000 complete and 0 interrupted iterations
+ticket_open ✓ [ 100% ] 2000 VUs  0m23.2s/5m0s  2000/2000 iters, 1 per VU

@@ -1,0 +1,176 @@
+﻿
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: loadtest/k6/main_probe.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 50 max VUs, 1m10s max duration (incl. graceful stop):
+              * probe: 20.00 iterations/s for 40s (maxVUs: 10-50, gracefulStop: 30s)
+
+
+running (0m01.0s), 00/10 VUs, 20 complete and 0 interrupted iterations
+probe   [   2% ] 00/10 VUs  01.0s/40s  20.00 iters/s
+
+running (0m02.0s), 00/10 VUs, 40 complete and 0 interrupted iterations
+probe   [   5% ] 00/10 VUs  02.0s/40s  20.00 iters/s
+
+running (0m03.0s), 01/10 VUs, 60 complete and 0 interrupted iterations
+probe   [   8% ] 01/10 VUs  03.0s/40s  20.00 iters/s
+
+running (0m04.0s), 00/10 VUs, 80 complete and 0 interrupted iterations
+probe   [  10% ] 00/10 VUs  04.0s/40s  20.00 iters/s
+
+running (0m05.0s), 00/10 VUs, 100 complete and 0 interrupted iterations
+probe   [  12% ] 00/10 VUs  05.0s/40s  20.00 iters/s
+
+running (0m06.0s), 00/10 VUs, 120 complete and 0 interrupted iterations
+probe   [  15% ] 00/10 VUs  06.0s/40s  20.00 iters/s
+
+running (0m07.0s), 00/10 VUs, 140 complete and 0 interrupted iterations
+probe   [  17% ] 00/10 VUs  07.0s/40s  20.00 iters/s
+
+running (0m08.0s), 00/10 VUs, 160 complete and 0 interrupted iterations
+probe   [  20% ] 00/10 VUs  08.0s/40s  20.00 iters/s
+
+running (0m09.0s), 00/10 VUs, 180 complete and 0 interrupted iterations
+probe   [  22% ] 00/10 VUs  09.0s/40s  20.00 iters/s
+
+running (0m10.0s), 00/10 VUs, 200 complete and 0 interrupted iterations
+probe   [  25% ] 00/10 VUs  10.0s/40s  20.00 iters/s
+
+running (0m11.0s), 00/10 VUs, 220 complete and 0 interrupted iterations
+probe   [  27% ] 00/10 VUs  11.0s/40s  20.00 iters/s
+
+running (0m12.0s), 00/10 VUs, 240 complete and 0 interrupted iterations
+probe   [  30% ] 00/10 VUs  12.0s/40s  20.00 iters/s
+
+running (0m13.0s), 00/10 VUs, 260 complete and 0 interrupted iterations
+probe   [  32% ] 00/10 VUs  13.0s/40s  20.00 iters/s
+
+running (0m14.0s), 00/10 VUs, 280 complete and 0 interrupted iterations
+probe   [  35% ] 00/10 VUs  14.0s/40s  20.00 iters/s
+
+running (0m15.0s), 00/10 VUs, 300 complete and 0 interrupted iterations
+probe   [  37% ] 00/10 VUs  15.0s/40s  20.00 iters/s
+
+running (0m16.0s), 00/10 VUs, 320 complete and 0 interrupted iterations
+probe   [  40% ] 00/10 VUs  16.0s/40s  20.00 iters/s
+
+running (0m17.0s), 00/10 VUs, 340 complete and 0 interrupted iterations
+probe   [  42% ] 00/10 VUs  17.0s/40s  20.00 iters/s
+
+running (0m18.0s), 00/10 VUs, 360 complete and 0 interrupted iterations
+probe   [  45% ] 00/10 VUs  18.0s/40s  20.00 iters/s
+
+running (0m19.0s), 00/10 VUs, 380 complete and 0 interrupted iterations
+probe   [  47% ] 00/10 VUs  19.0s/40s  20.00 iters/s
+
+running (0m20.0s), 00/10 VUs, 400 complete and 0 interrupted iterations
+probe   [  50% ] 00/10 VUs  20.0s/40s  20.00 iters/s
+
+running (0m21.0s), 00/10 VUs, 420 complete and 0 interrupted iterations
+probe   [  52% ] 00/10 VUs  21.0s/40s  20.00 iters/s
+
+running (0m22.0s), 00/10 VUs, 440 complete and 0 interrupted iterations
+probe   [  55% ] 00/10 VUs  22.0s/40s  20.00 iters/s
+
+running (0m23.0s), 00/10 VUs, 460 complete and 0 interrupted iterations
+probe   [  57% ] 00/10 VUs  23.0s/40s  20.00 iters/s
+
+running (0m24.0s), 00/10 VUs, 480 complete and 0 interrupted iterations
+probe   [  60% ] 00/10 VUs  24.0s/40s  20.00 iters/s
+
+running (0m25.0s), 00/10 VUs, 500 complete and 0 interrupted iterations
+probe   [  62% ] 00/10 VUs  25.0s/40s  20.00 iters/s
+
+running (0m26.0s), 00/10 VUs, 520 complete and 0 interrupted iterations
+probe   [  65% ] 00/10 VUs  26.0s/40s  20.00 iters/s
+
+running (0m27.0s), 00/10 VUs, 540 complete and 0 interrupted iterations
+probe   [  67% ] 00/10 VUs  27.0s/40s  20.00 iters/s
+
+running (0m28.0s), 00/10 VUs, 560 complete and 0 interrupted iterations
+probe   [  70% ] 00/10 VUs  28.0s/40s  20.00 iters/s
+
+running (0m29.0s), 00/10 VUs, 580 complete and 0 interrupted iterations
+probe   [  72% ] 00/10 VUs  29.0s/40s  20.00 iters/s
+
+running (0m30.0s), 00/10 VUs, 600 complete and 0 interrupted iterations
+probe   [  75% ] 00/10 VUs  30.0s/40s  20.00 iters/s
+
+running (0m31.0s), 00/10 VUs, 620 complete and 0 interrupted iterations
+probe   [  77% ] 00/10 VUs  31.0s/40s  20.00 iters/s
+
+running (0m32.0s), 00/10 VUs, 640 complete and 0 interrupted iterations
+probe   [  80% ] 00/10 VUs  32.0s/40s  20.00 iters/s
+
+running (0m33.0s), 00/10 VUs, 660 complete and 0 interrupted iterations
+probe   [  82% ] 00/10 VUs  33.0s/40s  20.00 iters/s
+
+running (0m34.0s), 00/10 VUs, 680 complete and 0 interrupted iterations
+probe   [  85% ] 00/10 VUs  34.0s/40s  20.00 iters/s
+
+running (0m35.0s), 00/10 VUs, 700 complete and 0 interrupted iterations
+probe   [  87% ] 00/10 VUs  35.0s/40s  20.00 iters/s
+
+running (0m36.0s), 00/10 VUs, 720 complete and 0 interrupted iterations
+probe   [  90% ] 00/10 VUs  36.0s/40s  20.00 iters/s
+
+running (0m37.0s), 00/10 VUs, 740 complete and 0 interrupted iterations
+probe   [  92% ] 00/10 VUs  37.0s/40s  20.00 iters/s
+
+running (0m38.0s), 00/10 VUs, 760 complete and 0 interrupted iterations
+probe   [  95% ] 00/10 VUs  38.0s/40s  20.00 iters/s
+
+running (0m39.0s), 00/10 VUs, 780 complete and 0 interrupted iterations
+probe   [  97% ] 00/10 VUs  39.0s/40s  20.00 iters/s
+
+running (0m40.0s), 00/10 VUs, 800 complete and 0 interrupted iterations
+probe   [ 100% ] 00/10 VUs  40.0s/40s  20.00 iters/s
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{svc:main}
+    ✓ 'p(95)<5000' p(95)=28.53ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 800     19.999678/s
+    checks_succeeded...: 100.00% 800 out of 800
+    checks_failed......: 0.00%   0 out of 800
+
+    ✓ main 200
+
+    HTTP
+    http_req_duration..............: avg=13.7ms  p(50)=11.53ms p(95)=28.53ms p(99)=41.49ms max=194.12ms
+      { expected_response:true }...: avg=13.7ms  p(50)=11.53ms p(95)=28.53ms p(99)=41.49ms max=194.12ms
+      { svc:main }.................: avg=13.7ms  p(50)=11.53ms p(95)=28.53ms p(99)=41.49ms max=194.12ms
+    http_req_failed................: 0.00%  0 out of 800
+    http_reqs......................: 800    19.999678/s
+
+    EXECUTION
+    iteration_duration.............: avg=15.07ms p(50)=11.93ms p(95)=29.6ms  p(99)=42.22ms max=194.12ms
+    iterations.....................: 800    19.999678/s
+    vus............................: 0      min=0        max=1 
+    vus_max........................: 10     min=10       max=10
+
+    NETWORK
+    data_received..................: 3.8 MB 96 kB/s
+    data_sent......................: 112 kB 2.8 kB/s
+
+
+
+
+running (0m40.0s), 00/10 VUs, 800 complete and 0 interrupted iterations
+probe ✓ [ 100% ] 00/10 VUs  40s  20.00 iters/s

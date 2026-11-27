@@ -1,0 +1,59 @@
+﻿node/ip-10-0-21-166.ap-northeast-2.compute.internal cordoned
+kubectl : Warning: ignoring DaemonSet-managed Pods: kube-system/aws-node-zv8j4, kube-system/ebs-csi-node-dtc5r, kube-sy
+stem/kube-proxy-b5qlg
+위치 줄:4 문자:1
++ kubectl drain $NODE --ignore-daemonsets --delete-emptydir-data --time ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Warning: ignori...ube-proxy-b5qlg:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+evicting pod monitoring/alloy-5f65d7bc7f-pr829
+evicting pod kyverno/kyverno-reports-controller-9c95f666c-4qwxd
+evicting pod falco/falco-falcosidekick-796754c4c5-k99m8
+evicting pod linkticket/linkticket-booking-d9dc5c8b9-g4qf9
+evicting pod linkticket/linkticket-main-84bcd8c896-rr7js
+evicting pod kyverno/kyverno-background-controller-86969647b-smrr9
+evicting pod linkticket/linkticket-main-84bcd8c896-xv8mf
+error when evicting pods/"linkticket-main-84bcd8c896-xv8mf" -n "linkticket" (will retry after 5s): Cannot evict pod as 
+it would violate the pod's disruption budget.
+pod/kyverno-background-controller-86969647b-smrr9 evicted
+pod/falco-falcosidekick-796754c4c5-k99m8 evicted
+pod/alloy-5f65d7bc7f-pr829 evicted
+pod/kyverno-reports-controller-9c95f666c-4qwxd evicted
+evicting pod linkticket/linkticket-main-84bcd8c896-xv8mf
+error when evicting pods/"linkticket-main-84bcd8c896-xv8mf" -n "linkticket" (will retry after 5s): Cannot evict pod as 
+it would violate the pod's disruption budget.
+evicting pod linkticket/linkticket-main-84bcd8c896-xv8mf
+error when evicting pods/"linkticket-main-84bcd8c896-xv8mf" -n "linkticket" (will retry after 5s): Cannot evict pod as 
+it would violate the pod's disruption budget.
+pod/linkticket-booking-d9dc5c8b9-g4qf9 evicted
+pod/linkticket-main-84bcd8c896-rr7js evicted
+evicting pod linkticket/linkticket-main-84bcd8c896-xv8mf
+error when evicting pods/"linkticket-main-84bcd8c896-xv8mf" -n "linkticket" (will retry after 5s): Cannot evict pod as 
+it would violate the pod's disruption budget.
+evicting pod linkticket/linkticket-main-84bcd8c896-xv8mf
+error when evicting pods/"linkticket-main-84bcd8c896-xv8mf" -n "linkticket" (will retry after 5s): Cannot evict pod as 
+it would violate the pod's disruption budget.
+evicting pod linkticket/linkticket-main-84bcd8c896-xv8mf
+error when evicting pods/"linkticket-main-84bcd8c896-xv8mf" -n "linkticket" (will retry after 5s): Cannot evict pod as 
+it would violate the pod's disruption budget.
+evicting pod linkticket/linkticket-main-84bcd8c896-xv8mf
+error when evicting pods/"linkticket-main-84bcd8c896-xv8mf" -n "linkticket" (will retry after 5s): Cannot evict pod as 
+it would violate the pod's disruption budget.
+evicting pod linkticket/linkticket-main-84bcd8c896-xv8mf
+pod/linkticket-main-84bcd8c896-xv8mf evicted
+node/ip-10-0-21-166.ap-northeast-2.compute.internal drained
+NAME                                            MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/linkticket-booking   2               N/A               5                     28h
+poddisruptionbudget.policy/linkticket-main      1               N/A               0                     28h
+
+NAME                                     READY   STATUS    RESTARTS   AGE   IP            NODE                                             NOMINATED NODE   READINESS GATES
+pod/linkticket-booking-d9dc5c8b9-74h8t   1/1     Running   0          51s   10.0.17.82    ip-10-0-19-157.ap-northeast-2.compute.internal   <none>           <none>
+pod/linkticket-booking-d9dc5c8b9-85s7s   1/1     Running   0          21s   10.0.20.224   ip-10-0-23-232.ap-northeast-2.compute.internal   <none>           <none>
+pod/linkticket-booking-d9dc5c8b9-h4x89   1/1     Running   0          51s   10.0.19.165   ip-10-0-19-169.ap-northeast-2.compute.internal   <none>           <none>
+pod/linkticket-booking-d9dc5c8b9-k466j   1/1     Running   0          71m   10.0.16.101   ip-10-0-19-169.ap-northeast-2.compute.internal   <none>           <none>
+pod/linkticket-booking-d9dc5c8b9-mc5j9   1/1     Running   0          21s   10.0.21.121   ip-10-0-23-232.ap-northeast-2.compute.internal   <none>           <none>
+pod/linkticket-booking-d9dc5c8b9-qwklg   1/1     Running   0          47s   10.0.19.214   ip-10-0-19-157.ap-northeast-2.compute.internal   <none>           <none>
+pod/linkticket-booking-d9dc5c8b9-s4tqh   1/1     Running   0          30m   10.0.22.192   ip-10-0-21-188.ap-northeast-2.compute.internal   <none>           <none>
+pod/linkticket-main-84bcd8c896-6lw2c     1/1     Running   0          47s   10.0.16.41    ip-10-0-19-157.ap-northeast-2.compute.internal   <none>           <none>
+pod/linkticket-main-84bcd8c896-97phm     0/1     Running   0          12s   10.0.22.242   ip-10-0-23-232.ap-northeast-2.compute.internal   <none>           <none>

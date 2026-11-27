@@ -1,0 +1,138 @@
+{
+    "id":  433071664197632,
+    "panels":  [
+                   {
+                       "datasource":  {
+                                          "type":  "loki",
+                                          "uid":  "loki"
+                                      },
+                       "gridPos":  {
+                                       "h":  12,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  0
+                                   },
+                       "id":  1,
+                       "options":  {
+                                       "dedupStrategy":  "none",
+                                       "showCommonLabels":  false,
+                                       "showLabels":  true,
+                                       "showTime":  true,
+                                       "sortOrder":  "Descending",
+                                       "wrapLogMessage":  true
+                                   },
+                       "targets":  [
+                                       {
+                                           "expr":  "{namespace=\"linkticket\", container=\"app\"}",
+                                           "queryType":  "range",
+                                           "refId":  "A"
+                                       }
+                                   ],
+                       "title":  "LinkTicket 전체 애플리케이션 로그",
+                       "type":  "logs"
+                   },
+                   {
+                       "datasource":  {
+                                          "type":  "loki",
+                                          "uid":  "loki"
+                                      },
+                       "gridPos":  {
+                                       "h":  9,
+                                       "w":  12,
+                                       "x":  0,
+                                       "y":  12
+                                   },
+                       "id":  2,
+                       "targets":  [
+                                       {
+                                           "expr":  "sum(count_over_time({namespace=\"linkticket\", container=\"app\"} |~ \"(?i)(error|exception|failed)\" [5m]))",
+                                           "legendFormat":  "Error logs",
+                                           "queryType":  "range",
+                                           "refId":  "A"
+                                       }
+                                   ],
+                       "title":  "애플리케이션 오류 로그 추이",
+                       "type":  "timeseries"
+                   },
+                   {
+                       "datasource":  {
+                                          "type":  "loki",
+                                          "uid":  "loki"
+                                      },
+                       "gridPos":  {
+                                       "h":  9,
+                                       "w":  12,
+                                       "x":  12,
+                                       "y":  12
+                                   },
+                       "id":  3,
+                       "targets":  [
+                                       {
+                                           "expr":  "sum(count_over_time({namespace=\"linkticket\", container=\"app\"} |~ \" 4[0-9][0-9] \" [5m]))",
+                                           "legendFormat":  "HTTP 4xx",
+                                           "queryType":  "range",
+                                           "refId":  "A"
+                                       },
+                                       {
+                                           "expr":  "sum(count_over_time({namespace=\"linkticket\", container=\"app\"} |~ \" 5[0-9][0-9] \" [5m]))",
+                                           "legendFormat":  "HTTP 5xx",
+                                           "queryType":  "range",
+                                           "refId":  "B"
+                                       }
+                                   ],
+                       "title":  "HTTP 4xx/5xx 응답 추이",
+                       "type":  "timeseries"
+                   },
+                   {
+                       "datasource":  {
+                                          "type":  "loki",
+                                          "uid":  "loki"
+                                      },
+                       "gridPos":  {
+                                       "h":  9,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  21
+                                   },
+                       "id":  4,
+                       "targets":  [
+                                       {
+                                           "expr":  "sum by (pod) (count_over_time({namespace=\"linkticket\", container=\"app\"} [5m]))",
+                                           "legendFormat":  "{{pod}}",
+                                           "queryType":  "instant",
+                                           "refId":  "A"
+                                       }
+                                   ],
+                       "title":  "Pod별 로그 발생량",
+                       "type":  "barchart",
+                       "options":  {
+                                       "stacking":  {
+                                                        "group":  "A",
+                                                        "mode":  "none"
+                                                    },
+                                       "legend":  {
+                                                      "showLegend":  false
+                                                  },
+                                       "xTickLabelSpacing":  0,
+                                       "xTickLabelRotation":  0,
+                                       "showValue":  "always",
+                                       "orientation":  "horizontal"
+                                   }
+                   }
+               ],
+    "refresh":  "30s",
+    "schemaVersion":  39,
+    "tags":  [
+                 "linkticket",
+                 "loki",
+                 "logs"
+             ],
+    "time":  {
+                 "from":  "now-1h",
+                 "to":  "now"
+             },
+    "timezone":  "browser",
+    "title":  "LINKTICKET - 로그 모니터링",
+    "uid":  "linkticket-loki-logs",
+    "version":  3
+}

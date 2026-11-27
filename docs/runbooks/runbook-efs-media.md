@@ -69,7 +69,9 @@ kubectl get pods -n kube-system -l app.kubernetes.io/name=aws-efs-csi-driver
 cd D:\linkticket
 (Get-Content platform\efs-storageclass.yaml -Raw) -replace '<REPLACE_WITH_EFS_FILE_SYSTEM_ID>', $EFS_ID | Set-Content -NoNewline -Encoding utf8 platform\efs-storageclass.yaml
 kubectl apply -f platform\efs-storageclass.yaml
+kubectl apply -f platform\efs-pvc.yaml
 kubectl get storageclass efs-sc
+kubectl get pvc -n linkticket linkticket-media
 ~~~
 
 ## 2. 다중 파드 공유(RWX) 및 TLS 마운트 검증

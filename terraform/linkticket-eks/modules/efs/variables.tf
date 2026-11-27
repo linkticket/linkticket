@@ -17,3 +17,7 @@ variable "private_eks_subnet_ids" {
 variable "private_eks_subnet_cidrs" {
   type = list(string)
 }
+
+variable "kms_key_arn" {
+  type = string
+}

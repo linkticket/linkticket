@@ -1,11 +1,16 @@
 resource "aws_efs_file_system" "media" {
   creation_token   = "${var.project}-${var.env}-media-efs"
   encrypted        = true
+  kms_key_id       = var.kms_key_arn
   performance_mode = "generalPurpose"
   throughput_mode  = "bursting"
 
   lifecycle_policy {
     transition_to_ia = "AFTER_30_DAYS"
+  }
+
+  lifecycle {
+    prevent_destroy = true
   }
 
   tags = {

@@ -6,9 +6,11 @@ provisioner: efs.csi.aws.com
 parameters:
   provisioningMode: efs-ap
   fileSystemId: "<REPLACE_WITH_EFS_FILE_SYSTEM_ID>"
-  directoryPerms: "755"
-  uid: "1000"
-  gid: "1000"
+  directoryPerms: "750"
+  uid: "10001"
+  gid: "10001"
   basePath: "/linkticket-media"
+mountOptions:
+  - tls
 reclaimPolicy: Retain
 volumeBindingMode: Immediate

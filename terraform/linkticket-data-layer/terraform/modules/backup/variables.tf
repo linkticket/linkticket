@@ -41,3 +41,9 @@ variable "retention_days" {
   type        = number
   default     = 7
 }
+
+variable "efs_arn" {
+  description = "백업 대상 EFS 파일시스템 ARN (미디어). 빈 값이면 EFS 백업 선택을 만들지 않는다"
+  type        = string
+  default     = ""
+}

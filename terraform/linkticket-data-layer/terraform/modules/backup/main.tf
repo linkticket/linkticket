@@ -72,3 +72,13 @@ resource "aws_backup_selection" "rds" {
   iam_role_arn = aws_iam_role.backup.arn
   resources    = [var.rds_arn]
 }
+
+# 대상: EFS 미디어 저장소 (태환님 dev/efs 계층). RDS와 같은 플랜·볼트·보관 기간을 쓴다.
+# EFS는 항상 켜져 있어 RDS처럼 정지 시간대를 피할 필요는 없다.
+resource "aws_backup_selection" "efs" {
+  count        = var.efs_arn == "" ? 0 : 1
+  name         = "${local.name_prefix}-efs"
+  plan_id      = aws_backup_plan.this.id
+  iam_role_arn = aws_iam_role.backup.arn
+  resources    = [var.efs_arn]
+}

@@ -4,6 +4,7 @@
 - 목표 (계획서 6.2 가용성): **drain 중 에러율 < 1%, 가용 파드 ≥ PDB minAvailable**
 - 함께 하는 사람: 태환 (노드·Karpenter 담당). B 시나리오(인스턴스 강제 종료)는 태환님 동의 후에만 진행
 - 모든 명령은 PowerShell, `linkticket-app-eks` 폴더 기준
+- 실행 기록: **A 시나리오 11/27 통과** (에러 0%, 47초, 증적 `2026-11-27_eks/32~33`). 결과는 6절, 그때 나온 문제는 8절에 반영했다.
 
 ## 0. 무엇을 검증하나
 
@@ -20,7 +21,7 @@ A는 PDB가 **지켜 주는** 상황이고, B는 PDB가 **소용없는** 상황�
 |---|---|---|
 | HPA 최소 / 최대 | 2 / 5 | 3 / 50 |
 | PDB minAvailable | 1 | 2 |
-| 분산 | AZ·노드 기준 `ScheduleAnyway` | 같음 |
+| 분산 | AZ·노드 기준 `ScheduleAnyway` → **노드 기준 `DoNotSchedule` 변경 예정** (11/27 drain 때 main 2개가 한 노드에 몰림) | AZ·노드 기준 `ScheduleAnyway` |
 | 종료 | preStop 10초 → SIGTERM, 유예 30초 | 같음 |
 | ALB | `/ready` 10초 간격, 비정상 판정 2회, 등록 해제 지연 15초 | 같음 |
 
@@ -37,6 +38,8 @@ kubectl -n linkticket get pdb,hpa
 진행 조건 (하나라도 아니면 멈춘다)
 
 - [ ] 노드 2대 이상, booking 파드가 **2대 이상의 노드**에 나뉘어 있다 (한 노드에 몰려 있으면 B에서 전부 사라진다)
+- [ ] main 파드 2개가 **서로 다른 노드**에 있다. 같은 노드면 A는 PDB가 막아 주지만(축출 대기), B에서는 main이 잠깐 0개가 된다
+- [ ] booking이 HPA 최소값(3개)으로 돌아와 있다 (이전 부하 테스트 직후면 5분쯤 기다린다)
 - [ ] PDB `ALLOWED DISRUPTIONS`가 booking 1 이상, main 1 이상 (0이면 drain이 영원히 멈춘다)
 - [ ] DB 초기화 Job이 실행 중이 아니다
 - [ ] 다른 팀원 작업(배포·부하 테스트)과 겹치지 않는다
@@ -61,10 +64,19 @@ kubectl -n linkticket get events -w --field-selector reason!=Pulled      # 창 4
 
 drain은 **부하가 걸린 상태**에서 해야 의미가 있다. HPA 확장과 섞이지 않게 중간 정도 부하로 유지한다.
 
+- booking: 좌석 조회만(`HOLD_RATIO=0`) **초당 50건**. 11/27에는 100건으로 했는데, 좌석 목록(500석 JSON)이 무거워 HPA가 3 → 6개로 늘면서 지연(seat_list p95 4.33초)이 섞였다. 에러는 0이었지만 drain 영향과 부하 영향을 구분하기 어려웠다.
+- main: `main_probe.js`를 함께 돌려 main 쪽 영향도 따로 잰다.
+
 ```powershell
+# 창 5: booking 부하
 cd loadtest\k6
 $ALB = kubectl -n linkticket get ingress linkticket -o jsonpath="{.status.loadBalancer.ingress[0].hostname}"
-k6 run -e BASE_URL=http://$ALB -e SESSIONS=../out/sessions.json -e PEAK_RPS=150 -e HOLD_MIN=6 booking_sustained.js
+k6 run -e BASE_URL=http://$ALB -e SESSIONS=../out/sessions.json -e PEAK_RPS=50 -e HOLD_RATIO=0 -e HOLD_MIN=6 booking_sustained.js 2>&1 | Tee-Object -FilePath <증적 폴더>\drain_load.txt
+
+# 창 6: main 프로브
+cd loadtest\k6
+$ALB = kubectl -n linkticket get ingress linkticket -o jsonpath="{.status.loadBalancer.ingress[0].hostname}"
+k6 run -e BASE_URL=http://$ALB -e RATE=20 -e DURATION=8m main_probe.js 2>&1 | Tee-Object -FilePath <증적 폴더>\drain_main_probe.txt
 ```
 
 k6 시작 후 **2분** 기다려 지연시간이 안정된 뒤 4절을 시작한다. 시각을 기록한다(`Get-Date`).
@@ -93,7 +105,7 @@ drain 완료 후
 
 ```powershell
 kubectl -n linkticket get pods -l "app in (main,booking)" -o wide     # 모두 다른 노드에서 Running 1/1
-kubectl uncordon $NODE                                                # 노드를 다시 쓰게 한다 (Karpenter가 빈 노드를 정리하게 두려면 생략)
+kubectl uncordon $NODE                                                # 노드를 다시 쓰게 한다. NotFound면 Karpenter가 빈 노드를 이미 정리한 것(정상)
 ```
 
 k6가 끝나면 결과의 `http_req_failed`, `http_reqs{status:0}`, `{status:502}`, `{status:503}`을 기록한다.
@@ -125,17 +137,20 @@ aws ec2 terminate-instances --instance-ids $IID --query "TerminatingInstances[0]
 
 | 항목 | 목표 | A 결과 | B 결과 |
 |---|---|---|---|
-| 요청 실패율 (`http_req_failed`) | A < 1% | | (측정) |
-| 5xx / status 0 건수 | A 0에 가까움 | | |
-| booking Ready 최소값 | ≥ 2 (PDB) | | |
-| main Ready 최소값 | ≥ 1 (PDB) | | |
-| 파드 재배치 완료 시간 | 측정 | | |
-| 새 노드 Ready 시간 (Karpenter) | 측정 | | |
-| p95 변화 (drain 전 → 중) | 측정 | | |
+| 요청 실패율 (`http_req_failed`) | A < 1% | **0%** (booking 29,424건, main 5,992건) ✅ | (측정) |
+| 5xx / status 0 건수 | A 0에 가까움 | **0** ✅ | |
+| booking Ready 최소값 | ≥ 2 (PDB) | **2 이상 유지** ✅ | |
+| main Ready 최소값 | ≥ 1 (PDB) | **1 이상 유지** ✅ (두 번째 축출을 PDB가 7회 거절, 대체 파드 Ready 후 축출) | |
+| drain 소요 | 측정 | **47초** (15:27:46 → 15:28:33) | |
+| 파드 재배치 완료 시간 | 측정 | main 대체 파드 Ready 약 33초 | |
+| 새 노드 Ready 시간 (Karpenter) | 측정 | drain·HPA 확장 중 노드 2대 추가, 비워진 노드는 Karpenter가 자동 정리 | |
+| p95 변화 (drain 전 → 중) | 측정 | main 25.88ms (평소 범위). booking seat_list 4.33초는 부하 설정 영향(3절) | |
+
+A 실행 조건 (11/27): booking 100rps 좌석 조회(`HOLD_RATIO=0`) + main 20rps, 대상 노드 `ip-10-0-21-166` (booking 1, main 2).
 
 ## 7. 증적
 
-`docs/evidence/<날짜>_node_drain/`에 저장한다. 텍스트는 `| Out-File -Encoding utf8`로 저장한다(GitHub에서 열람 가능).
+`docs/evidence/<날짜>_eks/`에 번호를 이어서 저장한다(11/27은 32~33번). 텍스트는 `| Out-File -Encoding utf8`로 저장한다(GitHub에서 열람 가능).
 
 - [ ] 사전 상태: 노드·파드 배치·PDB·HPA (1절 출력)
 - [ ] A: drain 출력(PDB 거부 메시지 포함), 창 1·2 흐름, k6 결과
@@ -151,6 +166,8 @@ aws ec2 terminate-instances --instance-ids $IID --query "TerminatingInstances[0]
 | `cannot delete Pods with local storage` | `--delete-emptydir-data` 누락 | 옵션 추가 후 재실행 |
 | drain 중 502/503이 짧게 다수 | 새 파드가 k8s에서는 Ready지만 ALB 등록 전 | 개선안: 태환님께 linkticket 네임스페이스에 `elbv2.k8s.aws/pod-readiness-gate-inject=enabled` 라벨 요청 (ALB에 등록·정상 확인 후에만 다음 축출 진행) |
 | B에서 booking이 전부 사라짐 | 파드가 한 노드에 몰려 있었음 | 1절 조건 위반. 분산 규칙을 `DoNotSchedule`로 강화할지 검토 |
+| main 2개가 한 노드에 있음 (11/27 실제 발생) | 노드 기준 분산이 `ScheduleAnyway`(가능하면 분산)라 자리가 그 노드에만 있으면 몰림 | A는 PDB가 막아 줘서 영향 없음. B 전에는 한 개를 재시작해 다른 노드로 옮긴다. 근본 조치: main 노드 기준 `DoNotSchedule` + `nodeTaintsPolicy: Honor` |
+| drain 중 지연이 크게 늘어남 (11/27 seat_list p95 4.33초) | 부하가 커서 HPA 확장과 겹침 | 3절대로 50rps로 낮춘다. 에러가 0이면 drain 판정에는 영향 없음 |
 | Karpenter가 drain한 노드를 바로 지움 | 빈 노드 통합(consolidation) 동작 | 정상. 기록에 남긴다 |
 
 ## 9. 정리

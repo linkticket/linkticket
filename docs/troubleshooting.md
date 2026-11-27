@@ -467,3 +467,35 @@ data 계층에 Argo CD 키 보관 시크릿(`linkticket/dev/argocd-repo`)을 추
 - `Tee-Object`·`>`는 UTF-16으로 저장 → GitHub에서 바이너리로 표시. `Out-File -Encoding utf8` 또는 저장 후 UTF-8 변환
 - 다른 프로그램에 넘기는 인자 안의 `\"`는 깨짐 → here-string(`@' ... '@`)을 표준입력으로 전달 (`kubectl exec -i ... -- python manage.py shell`)
 - 새 창은 `C:\Windows\system32`에서 시작하고 변수(`$ALB`), `AWS_PROFILE`/리전도 창마다 따로 → 창을 열면 `cd`와 변수 지정부터
+
+## 24. 스모크 테스트에서 좌석 선점이 403 (CSRF)
+
+- 증상: smoke.js의 main 경로 10개는 통과했는데 `POST /api/seats/<id>/hold/`가 `403 CSRF Failed: CSRF token from the 'X-Csrftoken' HTTP header incorrect`
+- 원인: 스크립트가 main 화면(`/login/` 등)을 먼저 열면서 서버가 내려준 `csrftoken` 쿠키가 k6 기본 쿠키 저장소에 저장됐다. 이후 booking 요청에 Cookie 헤더로 csrftoken을 직접 넣자 **csrftoken이 두 개** 전송되었고, Django는 저장소 쪽 값을 읽어 헤더 값과 불일치로 거부했다. 앱 결함이 아니라 테스트 스크립트 문제이며, 오히려 CSRF 보호가 정상 동작함을 보여 준다
+- booking_flow.js는 main 화면을 열지 않아 같은 문제가 없었다
+- 조치: booking 요청에는 별도의 빈 쿠키 저장소(`new http.CookieJar()`)를 지정해 직접 넣은 세션·CSRF 쿠키만 보내도록 수정
+- 결과: 15/15 통과 (`docs/evidence/2026-11-27_eks/21_smoke.txt`)
+
+## 25. PowerShell 파이프로 python에 코드를 넘기면 `U+FEFF` SyntaxError
+
+- 증상: `Get-Content check.py -Raw | kubectl exec -i <pod> -- python manage.py shell` 실행 시 `SyntaxError: invalid non-printable character U+FEFF`
+- 원인: PowerShell 5는 외부 프로그램으로 텍스트를 파이프할 때 `$OutputEncoding`에 따라 앞에 BOM을 붙인다. `[Text.Encoding]::UTF8`은 BOM 포함이고, BOM 없는 UTF-8로 바꿔도 같은 오류가 재현됐다
+- 조치: 파이프를 쓰지 않는다. 파일을 파드 `/tmp`로 복사하고 python이 BOM을 무시하며 읽게 한다
+  ```powershell
+  kubectl -n linkticket cp loadtest\consistency_check.py "${BOOK}:/tmp/cc.py"
+  kubectl -n linkticket exec $BOOK -- python manage.py shell -c "exec(open('/tmp/cc.py', encoding='utf-8-sig').read())"
+  kubectl -n linkticket exec $BOOK -- rm /tmp/cc.py
+  ```
+- 참고: 짧은 코드는 here-string 파이프(트러블슈팅 23)로도 되지만, 한글 주석이 있는 파일은 위 방식이 안전하다. `sh -c`를 쓰지 않으므로 Falco 쉘 탐지 알림도 생기지 않는다
+- 참고: HPA 축소 중에는 가장 최근 파드부터 지워진다. exec 대상은 축소 중이면 가장 오래된 파드를 고른다
+
+## 26. 부하 후 정합성 점검에서 "중복 확정 좌석 51건"이 나옴 (오탐)
+
+- 증상: 확정(CONFIRMED) 예매를 좌석별로 세자 같은 좌석이 두 번 확정된 경우가 51건
+- 원인 1: `seed_loadtest --reset-seats`는 좌석을 AVAILABLE로 되돌리고 `active_seat_id`를 비우지만 **이전 회차의 CONFIRMED 예매 행은 지우지 않는다**. 회차마다 같은 좌석이 다시 팔리면서 확정 기록이 누적됐다 (rush 100 + confirm_race 50(같은 좌석 50개 재사용) + 스모크 2(같은 좌석 1개 재사용) = 152, 겹침 51)
+- 원인 2: 회차를 시간 간격(120초)으로 나누려 했으나 rush와 confirm_race가 약 108초 간격으로 실행돼 같은 회차로 묶였다
+- 원인 3: 멱등성 키로 회차를 나누려 했으나 booking_flow.js의 `RUN_ID = Date.now()`가 init 코드라 **VU마다 다르게** 계산되어 한 실행이 수십 개 ID로 쪼개졌다(59개). 이대로면 같은 실행 안의 서로 다른 VU가 같은 좌석을 확정해도 잡지 못한다
+- 조치
+  - 점검 스크립트: 멱등성 키의 실행 시각을 10초 간격으로 묶어 회차를 구분 → 4회차 [100, 50, 1, 1], **같은 회차 안 중복 확정 0**, 잔류 선점 키 0 (`29_consistency_after_load.txt`)
+  - booking_flow.js: 실행 ID를 `setup()`에서 한 번만 만들어 모든 VU에 전달
+- 교훈: 테스트 데이터를 재사용하는 환경에서 "누적 데이터 기준" 검사는 오탐을 낸다. 판정 단위(회차)를 데이터에 명시적으로 남겨야 한다

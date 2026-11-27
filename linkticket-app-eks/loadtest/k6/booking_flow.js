@@ -30,7 +30,13 @@ const SCENARIO = __ENV.SCENARIO || 'rush';
 const USERS = Math.min(Number(__ENV.USERS || 300), sessions.length);
 const PAIRS = Math.min(Number(__ENV.PAIRS || 50), Math.floor(sessions.length / 2), SEAT_IDS.length);
 const HOLD_TTL = Number(__ENV.HOLD_TTL || 5);
-const RUN_ID = `${Date.now()}`; // 멱등성 키를 실행마다 다르게 (재실행 시 이전 예매가 재생되지 않게)
+// 실행 ID: 멱등성 키를 실행마다 다르게 (재실행 시 이전 예매가 재생되지 않게)
+// init 코드는 VU마다 다시 실행되므로 여기서 Date.now()를 쓰면 VU별로 ID가 달라진다.
+// setup()에서 한 번만 만들어 모든 VU에 넘긴다 → 부하 후 정합성 점검(consistency_check.py)이 회차를 정확히 구분한다.
+export function setup() {
+  return { runId: __ENV.RUN_ID || `${Date.now()}` };
+}
+let RUN_ID = '';
 
 // 공통
 const serverError = new Counter('server_error_5xx');
@@ -210,6 +216,5 @@ function confirmRace() {
 }
 
 export default function () {
-  if (SCENARIO === 'confirm_race') confirmRace();
-  else rush();
+  RUN_ID = data.runId;
 }

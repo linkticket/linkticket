@@ -15,6 +15,20 @@ data "aws_db_instance" "target" {
   db_instance_identifier = data.terraform_remote_state.data.outputs.rds_identifier
 }
 
+data "terraform_remote_state" "efs" {
+  backend = "s3"
+
+  config = {
+    bucket = "linkticket-tfstate-2026-dev"
+    key    = "dev/efs/terraform.tfstate"
+    region = "ap-northeast-2"
+  }
+
+  defaults = {
+    efs_file_system_arn = ""
+  }
+}
+
 module "backup" {
   source = "../../../modules/backup"
 
@@ -23,6 +37,7 @@ module "backup" {
 
   rds_arn     = data.aws_db_instance.target.db_instance_arn
   kms_key_arn = data.terraform_remote_state.data.outputs.data_kms_key_arn
+  efs_arn     = data.terraform_remote_state.efs.outputs.efs_file_system_arn
 }
 
 output "backup_vault_name" {

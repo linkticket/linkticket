@@ -64,6 +64,7 @@ components:
     replicas: 2
     gunicornWorkers: 3
     useRedis: false          # SESSION_BACKEND=db 이면 main은 Redis를 쓰지 않는다 (6.3절 2번)
+    usesMedia: true          # 공연 이미지 업로드·조회. media.type=pvc면 EFS(RWX) 마운트
     resources:
       requests: {cpu: 250m, memory: 256Mi}
       limits: {memory: 512Mi}            # CPU limit은 두지 않는다(스로틀링으로 지연 시간 악화 방지)
@@ -81,6 +82,7 @@ components:
     replicas: 3
     gunicornWorkers: 3
     useRedis: true
+    usesMedia: false          # 미디어를 쓰지 않음 → EFS를 붙이지 않고 emptyDir 유지(최소 권한·마운트 수 절감)
     resources:
       requests: {cpu: 250m, memory: 256Mi}
       limits: {memory: 512Mi}

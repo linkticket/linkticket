@@ -49,10 +49,42 @@ data "aws_iam_policy_document" "data_key" {
       values   = ["secretsmanager.${data.aws_region.current.name}.amazonaws.com"]
     }
   }
+
+  # EFS(미디어 저장소)를 통한 키 사용 허용 (태환님 dev/efs 계층이 이 키로 저장 암호화)
+  statement {
+    sid    = "AllowEFSUseOfKey"
+    effect = "Allow"
+    actions = [
+      "kms:Encrypt",
+      "kms:Decrypt",
+      "kms:ReEncrypt*",
+      "kms:GenerateDataKey*",
+      "kms:CreateGrant",
+      "kms:DescribeKey",
+    ]
+    resources = ["*"]
+
+    principals {
+      type        = "AWS"
+      identifiers = ["*"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:CallerAccount"
+      values   = [data.aws_caller_identity.current.account_id]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["elasticfilesystem.${data.aws_region.current.name}.amazonaws.com"]
+    }
+  }
 }
 
 resource "aws_kms_key" "data" {
-  description             = "${local.name_prefix} data layer (RDS, ElastiCache, Secrets)"
+  description             = "${local.name_prefix} data layer (RDS, ElastiCache, Secrets, EFS)"
   enable_key_rotation     = true
   deletion_window_in_days = 7
   policy                  = data.aws_iam_policy_document.data_key.json

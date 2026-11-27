@@ -132,7 +132,7 @@ spec:
           emptyDir:
             sizeLimit: 128Mi
         - name: media
-          {{- if eq $root.Values.media.type "pvc" }}
+          {{- if and (eq $root.Values.media.type "pvc") $c.usesMedia }}
           persistentVolumeClaim:
             claimName: {{ required "media.claimName is required when media.type=pvc" $root.Values.media.claimName }}
           {{- else }}

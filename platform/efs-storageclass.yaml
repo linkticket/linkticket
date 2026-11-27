@@ -1,0 +1,14 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: efs-sc
+provisioner: efs.csi.aws.com
+parameters:
+  provisioningMode: efs-ap
+  fileSystemId: "<REPLACE_WITH_EFS_FILE_SYSTEM_ID>"
+  directoryPerms: "755"
+  uid: "1000"
+  gid: "1000"
+  basePath: "/linkticket-media"
+reclaimPolicy: Retain
+volumeBindingMode: Immediate

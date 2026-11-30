@@ -499,3 +499,47 @@ data 계층에 Argo CD 키 보관 시크릿(`linkticket/dev/argocd-repo`)을 추
   - 점검 스크립트: 멱등성 키의 실행 시각을 10초 간격으로 묶어 회차를 구분 → 4회차 [100, 50, 1, 1], **같은 회차 안 중복 확정 0**, 잔류 선점 키 0 (`29_consistency_after_load.txt`)
   - booking_flow.js: 실행 ID를 `setup()`에서 한 번만 만들어 모든 VU에 전달
 - 교훈: 테스트 데이터를 재사용하는 환경에서 "누적 데이터 기준" 검사는 오탐을 낸다. 판정 단위(회차)를 데이터에 명시적으로 남겨야 한다
+
+## 27. 클러스터 재구축 후 kubectl이 `no such host`
+
+- 증상: 모든 kubectl 명령이 `dial tcp: lookup 6134...gr7.ap-northeast-2.eks.amazonaws.com: no such host`로 실패, `$ALB`가 비어 curl 결과가 `000`
+- 원인: EKS를 destroy 후 다시 만들면 API 서버 주소가 새로 발급된다. 내 PC의 `~/.kube/config`는 지난 클러스터 주소를 그대로 가리키고 있었다
+- 조치: `aws eks update-kubeconfig --name linkticket-dev-eks --region ap-northeast-2` 후 `kubectl get nodes`로 확인
+- 참고: 주소 문제 해결 후 `Unauthorized`가 나오면 새 클러스터에 내 IAM 사용자의 Access Entry가 없는 것 → 인프라 담당에게 등록 요청
+- 교훈: 재구축한 날은 작업 전에 kubeconfig 갱신부터 한다
+
+## 28. 재구축 후 main 롤링 업데이트가 Pending에서 멈춤 (앱용 NodePool 누락)
+
+- 증상: EFS 전환으로 main을 sync하자 새 main 파드가 Pending. 기존 main 2개는 Running이라 서비스 영향은 없음(`maxUnavailable: 0`)
+- 원인
+  1. 관리형 노드 t3.medium 2대가 파드 수 한도에 도달(`Too many pods`). t3.medium은 ENI 제약으로 노드당 파드 약 17개이고, 재구축 후 Argo CD·ESO·EFS CSI 등 시스템 파드가 모두 이 2대에 올라감
+  2. Karpenter NodePool이 `monitoring` 하나뿐이고 `dedicated=monitoring:NoSchedule` taint가 있어 main이 갈 수 있는 노드를 만들지 않음(NodeClaim 0개)
+  3. 11/26~27에 쓰던 앱용 NodePool이 IaC에 없어서 재구축 때 빠짐
+- 조치: 태환님이 앱용 default NodePool·EC2NodeClass 복구(Spot/On-Demand, nano·micro·small 제외, cpu 32) → 새 Spot 노드 생성 후 롤링 완료. 다음 재구축 때도 빠지지 않게 `platform/karpenter-app-nodepool.yaml`로 커밋
+- 확인: main 2개 Running, 서로 다른 노드. main `DoNotSchedule`은 `nodeTaintsPolicy: Honor`라 taint 노드를 분산 계산에서 제외하므로 이번 문제와 무관
+- 후속: 새 Spot 노드가 t2.medium(구세대 버스터블, CPU 크레딧 소진 시 성능 저하)으로 선택됨 → 부하 실증 전 NodePool에서 t2 제외 검토
+- 교훈: 클러스터에 손으로 만든 리소스(NodePool, argocd-cm 패치 등)는 destroy와 함께 사라진다. 재구축 대상은 모두 IaC·GitOps에 둔다(29와 같은 원인)
+
+## 29. 재구축 후 Argo CD 조회 전용 계정(sunwoong)이 사라짐
+
+- 증상: 11/27에 만든 `sunwoong` 계정으로 로그인 불가
+- 원인: 계정을 `argocd-cm`·`argocd-rbac-cm` 직접 패치로 만들었기 때문에, Argo CD를 다시 설치하자 기본값으로 돌아감
+- 조치: 성민님이 argo-cd Helm values(`configs.cm`, `configs.rbac`)에 계정·정책 반영 후 재설치. RBAC 검증 6개 PASS(조회·로그 허용, sync·update·delete·다른 앱 차단). 비밀번호는 본인이 직접 설정
+- 남은 일: Argo CD Helm values를 저장소에 커밋(비밀번호·토큰 제외)해야 다음 재구축에도 유지됨
+
+## 30. PITR 표식 계정 생성 실패 (`Member.is_active`)
+
+- 증상: `AttributeError: property 'is_active' of 'Member' object has no setter`
+- 원인: 회원 모델 `accounts.Member`는 Django 기본 User가 아니다. `is_active`는 실제 컬럼이 아니라 `member_status`에서 계산되는 읽기 전용 속성
+- 조치: 필수 필드만 채우고 로그인 불가 비밀번호로 생성
+  ```powershell
+  kubectl -n linkticket exec deploy/linkticket-main -- env METRICS_ENABLED=False PROMETHEUS_MULTIPROC_DIR= python manage.py shell -c "from django.contrib.auth import get_user_model as U; u=U()(username='$MARK', email='$MARK@example.invalid', first_name='pitr'); u.set_unusable_password(); u.save()"
+  ```
+- 확인 방법: 모델 필드는 `M._meta.concrete_fields`로 먼저 조회한다(필수: username·email·first_name·password, 기본값: role·member_status·date_joined)
+- 참고: `.invalid`는 실제로 존재할 수 없는 예약 도메인이라 메일이 발송될 일이 없다. 테스트 후 표식은 삭제(회원 수 3001로 원복)
+
+## 31. PowerShell 5 사용 시 주의 (23 보충)
+
+- **변수 이름은 대소문자를 구분하지 않는다.** `$ev = aws rds describe-events ...`가 증적 폴더 경로 `$EV`를 덮어써 `Out-File : 드라이브를 찾을 수 없습니다. 이름이 '2026-11-30T08'인 드라이브가 없습니다`가 남. 반대로 `$EV`를 다시 지정하자 이벤트 내용이 경로로 바뀜 → 서로 다른 이름(`$events`)을 쓴다
+- **콘솔 빠른 편집 모드**: 창 안을 클릭하면 실행 중인 명령이 일시정지된다(PITR 대기 루프 출력이 16:51 → 17:03으로 건너뜀). `Esc`나 오른쪽 클릭으로 해제
+- **`Tee-Object`는 UTF-16으로 저장**: 중간에 `Out-File -Encoding utf8 -Append`를 섞으면 한 파일에 인코딩이 섞여 깨진다 → 결과를 변수에 모아 마지막에 here-string으로 `Out-File -Encoding utf8` 한 번만 쓴다

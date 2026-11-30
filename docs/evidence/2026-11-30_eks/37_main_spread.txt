@@ -1,0 +1,4 @@
+﻿NAME                              READY   STATUS    RESTARTS   AGE   IP           NODE                                             NOMINATED NODE   READINESS GATES
+linkticket-main-987cdddb6-9cvpk   1/1     Running   0          82m   10.0.16.30   ip-10-0-17-181.ap-northeast-2.compute.internal   <none>           <none>
+linkticket-main-987cdddb6-dvvrq   1/1     Running   0          82m   10.0.20.94   ip-10-0-23-179.ap-northeast-2.compute.internal   <none>           <none>
+[{"labelSelector":{"matchLabels":{"app":"main","app.kubernetes.io/instance":"linkticket"}},"maxSkew":1,"topologyKey":"topology.kubernetes.io/zone","whenUnsatisfiable":"ScheduleAnyway"},{"labelSelector":{"matchLabels":{"app":"main","app.kubernetes.io/instance":"linkticket"}},"maxSkew":1,"nodeTaintsPolicy":"Honor","topologyKey":"kubernetes.io/hostname","whenUnsatisfiable":"DoNotSchedule"}]

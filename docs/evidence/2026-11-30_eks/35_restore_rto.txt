@@ -1,0 +1,15 @@
+﻿[RDS 복원 테스트 - 2026-11-30]
+복구 지점: arn:aws:rds:ap-northeast-2:797260139437:snapshot:awsbackup:job-2a94a415-f1ae-abe0-71b3-fb73bc9e0513
+복구 지점 시각: 2026-11-27T14:00:00+09:00
+복원: 11/30/2026 13:12:01 -> 11/30/2026 13:20:38 (8.6분)
+엔드포인트 전환: 11/30/2026 13:23:25 -> 11/30/2026 13:23:59 (0.6분)
+RTO 합계(복원+전환): 9.2분
+전환 후 /ready: {"status": "ok", "role": "main", "checks": {"db": "ok"}} 200
+전환 후 DB_HOST(main/booking): linkticket-dev-mariadb-restore.cbscosyigi03.ap-northeast-2.rds.amazonaws.com
+되돌리기: 11/30/2026 13:24:32 -> 11/30/2026 13:25:07 (0.6분)
+되돌린 후 /ready: {"status": "ok", "role": "main", "checks": {"db": "ok"}} 200
+되돌린 후 DB_HOST(main): linkticket-dev-mariadb.cbscosyigi03.ap-northeast-2.rds.amazonaws.com
+되돌린 후 DB_HOST(booking): linkticket-dev-mariadb.cbscosyigi03.ap-northeast-2.rds.amazonaws.com
+되돌린 후 env 이름:
+linkticket-main: LINKTICKET_ROLE GUNICORN_WORKERS DJANGO_SECRET_KEY linkticket-booking: LINKTICKET_ROLE GUNICORN_WORKERS DJANGO_SECRET_KEY REDIS_URL
+복원 인스턴스: 삭제 요청

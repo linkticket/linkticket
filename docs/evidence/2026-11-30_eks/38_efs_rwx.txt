@@ -1,0 +1,15 @@
+﻿[EFS RWX 검증 - 2026-11-30 16:38]
+--- main 파드 배치 ---
+NAME                               READY   STATUS    RESTARTS   AGE     IP            NODE                                             NOMINATED NODE   READINESS GATES
+linkticket-main-86d8b79fd4-76g2l   1/1     Running   0          4m29s   10.0.23.174   ip-10-0-23-179.ap-northeast-2.compute.internal   <none>           <none>
+linkticket-main-86d8b79fd4-qxddc   1/1     Running   0          3m17s   10.0.17.187   ip-10-0-17-181.ap-northeast-2.compute.internal   <none>           <none>
+--- PVC ---
+NAME               STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+linkticket-media   Bound    pvc-7949987d-e3af-4687-97b8-fdf5ab66e3f7   5Gi        RWX            efs-sc         <unset>                 3h25m
+--- 마운트 (A: linkticket-main-86d8b79fd4-76g2l) ---
+['127.0.0.1:/ /app/media nfs4 rw,relatime,vers=4.1,rsize=1048576,wsize=1048576,namlen=255,hard,noresvport,proto=tcp,port=20837,timeo=600,retrans=2,sec=sys,clientaddr=127.0.0.1,local_lock=none,addr=127.0.0.1 0 0']
+--- 마운트 (B: linkticket-main-86d8b79fd4-qxddc) ---
+['127.0.0.1:/ /app/media nfs4 rw,relatime,vers=4.1,rsize=1048576,wsize=1048576,namlen=255,hard,noresvport,proto=tcp,port=20430,timeo=600,retrans=2,sec=sys,clientaddr=127.0.0.1,local_lock=none,addr=127.0.0.1 0 0']
+--- RWX ---
+A 에서 씀: efs-rwx-163802
+B 에서 읽음: efs-rwx-163802 uid 10001 gid 10001

@@ -1,0 +1,32 @@
+﻿[RDS PITR 복원 테스트 - 2026-11-30]
+표식: pitr_marker_164746 (쓴 시각 UTC 11/30/2026 07:47:48)
+요청 시 최근 복원 가능 시각(UTC): 11/30/2026 07:55:00
+복원 요청 시각(UTC, 장애 가정): 11/30/2026 08:03:14
+복원 시점 지연(장애 - 복원 가능 시각): 8.2분
+PITR 복원 소요: 11/30/2026 17:03:14 -> 11/30/2026 17:15:52 (12.6분)
+--- 원본 ---
+20 objects imported automatically (use -v 2 for details).
+
+marker True members 3002 seats 1000 reservations 202
+--- PITR 복원 ---
+20 objects imported automatically (use -v 2 for details).
+
+marker True members 3002 seats 1000 reservations 202
+--- RDS 이벤트 ---
+2026-11-30T08:05:51.159000+00:00	Binlog position from crash recovery is mysql-bin-changelog.000237 592
+2026-11-30T08:05:56.168000+00:00	Binlog position from crash recovery is mysql-bin-changelog.000237 592
+2026-11-30T08:06:52.622000+00:00	DB instance shutdown
+2026-11-30T08:07:02.094000+00:00	Binlog position from crash recovery is null -1
+2026-11-30T08:07:44.632000+00:00	DB instance shutdown
+2026-11-30T08:07:51.010000+00:00	Binlog position from crash recovery is null -1
+2026-11-30T08:08:02.347000+00:00	Binlog position from crash recovery is mysql-bin-changelog.000237 806
+2026-11-30T08:09:51.130000+00:00	Restored from DB instance linkticket-dev-mariadb to 2026-11-30 07:55:00.0
+2026-11-30T08:09:58.974000+00:00	DB instance shutdown
+2026-11-30T08:10:17.111000+00:00	Binlog position from crash recovery is null -1
+2026-11-30T08:10:17.114000+00:00	DB instance restarted
+2026-11-30T08:11:52.419000+00:00	Backing up DB instance
+2026-11-30T08:14:24.884000+00:00	Finished DB Instance backup
+2026-11-30T08:17:46.524000+00:00	DB instance shutdown
+2026-11-30T08:19:11.190000+00:00	DB instance deleted
+--- 정리 ---
+표식 삭제 후 회원 수 3001, PITR 인스턴스 삭제 완료

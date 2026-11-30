@@ -25,3 +25,6 @@ output "loki_role_arn" {
 output "soar_role_arn" {
   value = aws_iam_role.soar.arn # (dev/eks/iam.tf에서는 module.eks_iam.soar_role_arn)
 }
+output "efs_csi_role_arn" {
+  value = aws_iam_role.efs_csi.arn
+}

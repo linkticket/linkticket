@@ -364,3 +364,33 @@ resource "aws_iam_role_policy" "soar" {
     ]
   })
 }
+# 9. AWS EFS CSI Driver IRSA (kube-system / efs-csi-controller-sa, efs-csi-node-sa)
+data "aws_iam_policy_document" "efs_csi_assume" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.eks.arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.oidc_provider_url}:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringLike"
+      variable = "${local.oidc_provider_url}:sub"
+      values   = ["system:serviceaccount:kube-system:efs-csi-*"]
+    }
+  }
+}
+
+resource "aws_iam_role" "efs_csi" {
+  name               = "${local.name_prefix}-efs-csi-role"
+  assume_role_policy = data.aws_iam_policy_document.efs_csi_assume.json
+}
+
+resource "aws_iam_role_policy_attachment" "efs_csi" {
+  role       = aws_iam_role.efs_csi.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonEFSCSIDriverPolicy"
+}

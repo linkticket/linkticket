@@ -46,7 +46,8 @@ spec:
               {{- include "linkticket.selectorLabels" (dict "root" $root "component" $name) | nindent 14 }}
         - maxSkew: {{ $root.Values.topologySpread.maxSkew }}
           topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: ScheduleAnyway
+          whenUnsatisfiable: {{ $c.hostnameSpread | default "ScheduleAnyway" }}
+          nodeTaintsPolicy: Honor
           labelSelector:
             matchLabels:
               {{- include "linkticket.selectorLabels" (dict "root" $root "component" $name) | nindent 14 }}

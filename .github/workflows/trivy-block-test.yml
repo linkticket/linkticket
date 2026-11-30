@@ -1,0 +1,27 @@
+name: Trivy Block Gate Test
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/trivy-block-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  trivy-negative-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull vulnerable test image
+        run: docker pull python:3.9.0-slim-buster
+
+      - name: Verify Trivy blocks vulnerabilities
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.64.1 image \
+            --format table \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            --ignore-unfixed \
+            python:3.9.0-slim-buster

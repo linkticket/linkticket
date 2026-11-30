@@ -64,6 +64,7 @@ components:
     replicas: 2
     gunicornWorkers: 3
     useRedis: false          # SESSION_BACKEND=db 이면 main은 Redis를 쓰지 않는다 (6.3절 2번)
+    hostnameSpread: DoNotSchedule   # main 2개가 한 노드에 몰리지 않게 (노드 장애 시 0개 방지, 11/27 drain 결과)
     usesMedia: true          # 공연 이미지 업로드·조회. media.type=pvc면 EFS(RWX) 마운트
     resources:
       requests: {cpu: 250m, memory: 256Mi}

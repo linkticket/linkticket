@@ -1,0 +1,8 @@
+﻿[원본]
+20 objects imported automatically (use -v 2 for details).
+
+members 3001 seats 1000 reservations 202
+[복원]
+20 objects imported automatically (use -v 2 for details).
+
+members 3001 seats 1000 reservations 202

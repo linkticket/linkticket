@@ -57,3 +57,9 @@ components:
       limits: {memory: 512Mi}
     autoscaling:
       maxReplicas: 16
+
+# EFS 미디어 (11/30 태환님 PVC 준비: efs-sc, RWX 5Gi, uid/gid 10001)
+# usesMedia가 true인 main만 PVC를 붙이고, booking은 emptyDir 그대로
+media:
+  type: pvc
+  claimName: linkticket-media

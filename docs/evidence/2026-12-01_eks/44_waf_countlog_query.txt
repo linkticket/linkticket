@@ -1,0 +1,72 @@
+﻿[WAF COUNT 로그 기반 오탐 검증 - 2026-12-01 15:24]
+테스트 구간: 12/01/2026 15:15:08 +09:00 ~ 12/01/2026 15:19:44 +09:00 (스모크 3회 + 좌석 조회 저부하 + 양성 대조 1건)
+로깅 필터: 테스트 중에만 BLOCK·ALLOW·COUNT KEEP, 종료 후 BLOCK-only로 복구
+양성 대조: GET /api/performances/?q=1' OR '1'='1 -> 200 (COUNT 모드라 통과), SQLiRuleSet 매칭 1건으로 탐지 확인
+판정: 기록된 정상 요청 663건 중 COUNT 매칭 0건 (선점·예매·결제 POST 포함 전 경로)
+참고: 필터 변경 반영 지연(1~2분)으로 테스트 앞부분 약 550건은 미기록. 다음 검증은 변경 후 2분 대기
+--- 전체 요청 (action별) ---
+{
+    "queryLanguage": "CWLI",
+    "results": [
+        [
+            {
+                "field": "action",
+                "value": "ALLOW"
+            },
+            {
+                "field": "total",
+                "value": "663"
+            }
+        ],
+        [
+            {
+                "field": "action",
+                "value": "BLOCK"
+            },
+            {
+                "field": "total",
+                "value": "1"
+            }
+        ]
+    ],
+    "statistics": {
+        "recordsMatched": 664.0,
+        "recordsScanned": 664.0,
+        "estimatedRecordsSkipped": 0.0,
+        "bytesScanned": 1422090.0,
+        "estimatedBytesSkipped": 0.0,
+        "logGroupsScanned": 1.0,
+        "resultCount": 2.0
+    },
+    "status": "Complete"
+}
+--- COUNT 매칭 (규칙 그룹, 경로) ---
+{
+    "queryLanguage": "CWLI",
+    "results": [
+        [
+            {
+                "field": "nonTerminatingMatchingRules.0.ruleId",
+                "value": "AWSManagedRulesSQLiRuleSet"
+            },
+            {
+                "field": "httpRequest.uri",
+                "value": "/api/performances/"
+            },
+            {
+                "field": "count(*)",
+                "value": "1"
+            }
+        ]
+    ],
+    "statistics": {
+        "recordsMatched": 1.0,
+        "recordsScanned": 664.0,
+        "estimatedRecordsSkipped": 0.0,
+        "bytesScanned": 1422090.0,
+        "estimatedBytesSkipped": 0.0,
+        "logGroupsScanned": 1.0,
+        "resultCount": 1.0
+    },
+    "status": "Complete"
+}

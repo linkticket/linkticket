@@ -1,0 +1,3 @@
+﻿=== C19 WAF HTTP Verification ===
+NORMAL_HTTP=200
+WAF_BLOCK_HTTP=403

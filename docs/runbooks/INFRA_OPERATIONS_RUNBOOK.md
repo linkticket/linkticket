@@ -84,3 +84,10 @@ $200 AWS 크레딧 한도 방어를 위해 영속 데이터 계층(VPC·서브�
 3. External Secrets 강제 동기화 및 애플리케이션 파드 롤링 재시작
    - kubectl annotate externalsecret --all -n linkticket force-sync=manual --overwrite
    - kubectl rollout restart deployment -n linkticket; kubectl rollout status deployment -n linkticket
+
+4. **Route 53 CNAME 레코드를 신규 ALB 주소로 갱신 (linkticket.woong.click)**
+   - $ZONE = "Z078599116I0V0Q4G9IH"
+   - $ALB = kubectl -n linkticket get ingress linkticket -o jsonpath="{.status.loadBalancer.ingress[0].hostname}"
+   - $chg = @{ Changes = @(@{ Action = "UPSERT"; ResourceRecordSet = @{ Name = "linkticket.woong.click"; Type = "CNAME"; TTL = 60; ResourceRecords = @(@{ Value = $ALB }) } }) }
+   - $tmp = "$env:TEMP\r53-alb.json"; $chg | ConvertTo-Json -Depth 10 -Compress | Set-Content -Encoding ascii $tmp
+   - aws route53 change-resource-record-sets --hosted-zone-id $ZONE --change-batch file://$tmp --query "ChangeInfo.Status"; Remove-Item $tmp

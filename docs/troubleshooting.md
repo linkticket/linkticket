@@ -543,3 +543,30 @@ data 계층에 Argo CD 키 보관 시크릿(`linkticket/dev/argocd-repo`)을 추
 - **변수 이름은 대소문자를 구분하지 않는다.** `$ev = aws rds describe-events ...`가 증적 폴더 경로 `$EV`를 덮어써 `Out-File : 드라이브를 찾을 수 없습니다. 이름이 '2026-11-30T08'인 드라이브가 없습니다`가 남. 반대로 `$EV`를 다시 지정하자 이벤트 내용이 경로로 바뀜 → 서로 다른 이름(`$events`)을 쓴다
 - **콘솔 빠른 편집 모드**: 창 안을 클릭하면 실행 중인 명령이 일시정지된다(PITR 대기 루프 출력이 16:51 → 17:03으로 건너뜀). `Esc`나 오른쪽 클릭으로 해제
 - **`Tee-Object`는 UTF-16으로 저장**: 중간에 `Out-File -Encoding utf8 -Append`를 섞으면 한 파일에 인코딩이 섞여 깨진다 → 결과를 변수에 모아 마지막에 here-string으로 `Out-File -Encoding utf8` 한 번만 쓴다
+
+## 32. 세션 파일이 `.gitignore` 밖(레포 루트)에 생성됨
+
+- 증상: 스모크 준비 중 `kubectl cp ... loadtest\out\sessions.json` 후 k6가 `cd loadtest\k6` 실패. 레포 루트에 `loadtest/out/sessions.json`(로그인 세션 3000개)이 만들어져 있었음
+- 원인: 직전에 `git pull`을 하려고 레포 루트로 이동한 창에서, `linkticket-app-eks` 기준 상대 경로 명령을 그대로 실행. 루트에는 `loadtest/out/` 무시 규칙이 없어(`linkticket-app-eks/.gitignore`에만 있음) 커밋될 수 있는 위치였음
+- 조치: 루트의 `loadtest` 폴더 삭제 후 `git status`로 확인, `linkticket-app-eks`에서 다시 실행
+- 예방: 세션 파일을 다루는 명령은 `cd C:\...\git\linkticket-app-eks`처럼 절대 경로로 이동한 뒤 실행하고, 하위 폴더 이동은 `Push-Location`/`Pop-Location`으로 감싼다. 증적 경로(`$EV`)도 절대 경로로 지정
+- 함께 기록: PR 머지 후 로컬 `main`에서 `git pull`을 하지 않으면 머지된 증적 폴더가 없어 `Out-File : 경로의 일부를 찾을 수 없습니다`가 난다 → 머지 후에는 항상 `git switch main; git pull`
+
+## 33. 스모크를 연속으로 돌리면 두 번째부터 실패 (10/11)
+
+- 증상: 첫 스모크 15/15 직후 다시 실행하자 `checks_succeeded 90.90% 10 out of 11`. 검사 수가 15 → 11로 줄어듦. 5xx는 0
+- 원인: 스모크는 마지막 좌석을 실제로 선점·예매·결제까지 한다. 두 번째 실행에서는 그 좌석이 이미 팔려 선점이 실패하고, 뒤따르는 예매·내 예매·상세·결제 검사 4개는 실행되지 않음. 앱 결함이 아니라 테스트 데이터 문제
+- 조치: 스모크 전마다 `seed_loadtest --reset-seats`로 좌석을 초기화하고 세션 파일을 다시 받는다(연속 실행 시 `1..3 | ForEach-Object { 초기화; 스모크 }`)
+
+## 34. WAF COUNT 매칭 오탐 검증 시 주의 (로깅 필터·조회 쿼리)
+
+- 증상 1: 11:51 스모크 구간을 Logs Insights로 조회하자 `recordsScanned 0`. 이후 13:47 재시험도 0건
+- 원인 1: WAF 로깅이 13:05에 켜졌고, 필터가 **BLOCK만 KEEP**(COUNT·ALLOW DROP)이라 정상 요청과 COUNT 매칭이 로그에 남지 않음. Sampled Requests는 일부만 보여 주고 `CountedRequests` 지표는 매칭이 있을 때만 생겨 "오탐 0건"을 확정할 수 없음
+- 조치 1: 테스트 시간에만 필터를 BLOCK·ALLOW·COUNT KEEP으로 바꾸고 종료 후 복구. `put-logging-configuration`은 설정 전체를 덮어쓰므로 현재 설정을 받아 **필터만 바꿔서** 적용(마스킹 `RedactedFields`·로그 그룹 유지), 백업 파일로 복구
+- 증상 2: 필터 변경 직후 테스트했는데 약 1,215건 중 664건만 기록됨
+- 원인 2: 로깅 필터 변경이 반영되기까지 1~2분 걸림 → 테스트 앞부분은 로그가 생성되지 않음(기다려도 늘지 않음)
+- 조치 2: 필터 변경 후 **2분 대기** 후 테스트 시작
+- 증상 3: 규칙 이름 정규식(`@message like /...KnownBadInputs.../`)이 거의 모든 요청(663건)에 매칭
+- 원인 3: WAF 로그의 `ruleGroupList`에는 매칭 여부와 관계없이 평가한 규칙 그룹 이름이 모든 요청에 기록됨
+- 조치 3: COUNT 매칭은 `filter ispresent(nonTerminatingMatchingRules.0.ruleId)`로 찾는다(관리형 규칙 그룹을 Count로 덮어쓴 경우 그룹 이름이 여기에 기록됨). 쿼리가 실제로 매칭을 잡는지 확인하려고 **양성 대조 요청 1건**(`?q=1' OR '1'='1`)을 같은 구간에 넣는다
+- 결과: 정상 요청 663건 중 COUNT 매칭 0건, 양성 대조만 SQLiRuleSet에 탐지 (`docs/evidence/2026-12-01_eks/44_waf_countlog_query.txt`)

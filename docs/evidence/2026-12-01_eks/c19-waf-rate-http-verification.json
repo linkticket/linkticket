@@ -1,0 +1,7 @@
+﻿{
+    "TestTime":  "2026-12-01 13:16:09 +09:00",
+    "NormalHTTP":  "200",
+    "WAFBlockHTTP":  "403",
+    "RateRuleMode":  "COUNT",
+    "RateThresholdExceeded":  "NOT_TESTED"
+}

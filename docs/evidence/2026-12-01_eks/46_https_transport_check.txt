@@ -1,0 +1,15 @@
+﻿[HTTPS 전환 확인 - 2026-12-01 16:34]
+도메인: linkticket.woong.click (Route 53 CNAME -> ALB, TTL 60) / ACM b0cbcb7f-0751-4f92-a0b3-d226d590b9d5
+--- HTTP 요청 (HTTPS로 리다이렉트) ---
+HTTP/1.1 301 Moved Permanently
+Location: https://linkticket.woong.click:443/
+--- TLS 연결·인증서 (검증 통과) ---
+Protocol: Tls12
+Subject: CN=linkticket.woong.click
+Issuer: CN=Amazon RSA 2048 S25, O=Amazon, C=US
+NotAfter: 06/17/2027 16:14:51
+SAN: DNS Name=linkticket.woong.click
+--- 로그인 화면 응답 헤더 (쿠키 Secure 속성) ---
+HTTP/1.1 200 OK
+Set-Cookie: csrftoken=<redacted>; expires=Tue, 30 Nov 2027 07:33:46 GMT; Max-Age=31449600; Path=/; SameSite=Lax; Secure
+참고: HSTS(SECURE_HSTS_SECONDS)는 dev에서 비활성(0). 운영 시 활성화 권장

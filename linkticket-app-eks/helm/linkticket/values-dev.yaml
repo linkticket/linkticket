@@ -34,6 +34,8 @@ externalSecrets:
 
 ingress:
   host: ""                       # 1단계: 비움(ALB 주소로 접속) / 2단계: 도메인
+  annotations:
+    alb.ingress.kubernetes.io/wafv2-acl-arn: arn:aws:wafv2:ap-northeast-2:797260139437:regional/webacl/linkticket-dev-waf/49cdf403-c15e-4f83-9d77-a0bd8df64aac
 
 # 팀 합의 3번: 시스템 동작 확인 후 EFS로 전환 예정. 그 전까지는 파드별 임시 저장(emptyDir)
 #   → 업로드한 이미지는 업로드를 받은 main 파드에만 있고, 파드가 재시작되면 사라진다

@@ -1,0 +1,70 @@
+﻿
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: smoke.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 1 max VUs, 10m30s max duration (incl. graceful stop):
+              * default: 1 iterations shared among 1 VUs (maxDuration: 10m0s, gracefulStop: 30s)
+
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    server_error_5xx
+    ✓ 'count==0' count=0
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 15      27.913125/s
+    checks_succeeded...: 100.00% 15 out of 15
+    checks_failed......: 0.00%   0 out of 15
+
+    ✓ GET /health → 200
+    ✓ GET /ready → 200
+    ✓ GET / (홈) → 200
+    ✓ GET /performances/ (목록 화면) → 200
+    ✓ GET /login/ (로그인 화면) → 200
+    ✓ GET /api/performances/ → 200
+    ✓ GET /api/performances/<id>/ → 200
+    ✓ GET /api/notices/ → 200
+    ✓ POST /api/auth/login/ (틀린 비밀번호) → 400/401/403
+    ✓ GET 좌석 조회 → 200
+    ✓ POST 좌석 선점 → 200
+    ✓ POST 예매 → 201
+    ✓ GET 내 예매 목록 → 200
+    ✓ GET 예매 상세 → 200
+    ✓ POST 결제 → 201
+
+    CUSTOM
+    server_error_5xx...............: 0      0/s
+
+    HTTP
+    http_req_duration..............: avg=31.26ms  min=504.29µs med=15.42ms  max=154.99ms p(90)=88.48ms  p(95)=132.37ms
+      { expected_response:true }...: avg=32.78ms  min=504.29µs med=15.95ms  max=154.99ms p(90)=97.03ms  p(95)=133.99ms
+    http_req_failed................: 6.66%  1 out of 15
+    http_reqs......................: 15     27.913125/s
+
+    EXECUTION
+    iteration_duration.............: avg=537.37ms min=537.37ms med=537.37ms max=537.37ms p(90)=537.37ms p(95)=537.37ms
+    iterations.....................: 1      1.860875/s
+
+    NETWORK
+    data_received..................: 101 kB 187 kB/s
+    data_sent......................: 5.1 kB 9.5 kB/s
+
+
+
+
+running (00m00.5s), 0/1 VUs, 1 complete and 0 interrupted iterations
+default ✓ [ 100% ] 1 VUs  00m00.5s/10m0s  1/1 shared iters

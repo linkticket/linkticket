@@ -1,4 +1,4 @@
-apiVersion: v1
+﻿apiVersion: v1
 kind: Namespace
 metadata:
   name: linkticket
@@ -15,7 +15,7 @@ spec:
     - Ingress
     - Egress
 ---
-# 2. 공통 Egress (CoreDNS 조회 + 외부 HTTPS API 호출 허용, 격리 Pod 제외)
+# 2. 공통 Egress (CoreDNS 조회만 허용, 외부 인터넷·IMDS 전면 차단, 격리 Pod 제외)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -41,16 +41,8 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
-    - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-            except:
-              - 10.0.0.0/16
-      ports:
-        - protocol: TCP
-          port: 443
 ---
-# 3. main-service 정책 (ALB 인바운드 + booking 통신 + MariaDB 3306, 격리 Pod 제외)
+# 3. main-service 정책 (ALB/booking 인바운드 8000 + booking 8000 / MariaDB 3306 / EFS 2049 아웃바운드, 격리 Pod 제외)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -99,8 +91,16 @@ spec:
       ports:
         - protocol: TCP
           port: 3306
+    - to:
+        - ipBlock:
+            cidr: 10.0.16.0/22
+        - ipBlock:
+            cidr: 10.0.20.0/22
+      ports:
+        - protocol: TCP
+          port: 2049
 ---
-# 4. booking-service 정책 (ALB/main 인바운드 + MariaDB 3306 + Redis 6379, 격리 Pod 제외)
+# 4. booking-service 정책 (ALB/main 인바운드 8000 + MariaDB 3306 / Redis 6379 아웃바운드, 격리 Pod 제외)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -149,7 +149,7 @@ spec:
         - protocol: TCP
           port: 6379
 ---
-# 5. Prometheus 메트릭 수집 전용 정책 (격리 Pod 제외, 완전 격리 적용)
+# 5. Prometheus 메트릭 수집 전용 정책 (monitoring 네임스페이스 -> 9102/TCP 허용, 격리 Pod 제외)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -174,7 +174,7 @@ spec:
         - protocol: TCP
           port: 9102
 ---
-# 6. db-bootstrap 초기화 Job 전용 정책 (app=db-bootstrap -> RDS TCP 3306 Egress만 허용, 격리 Pod 제외)
+# 6. db-bootstrap 초기화 Job 전용 정책 (app=db-bootstrap -> RDS TCP 3306 Egress 허용, 격리 Pod 제외)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -198,3 +198,17 @@ spec:
       ports:
         - protocol: TCP
           port: 3306
+---
+# 7. 격리(Quarantine) 파드 전면 차단 정책 (SOAR 격리 대상 Egress/Ingress 100% 차단)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: quarantine-deny-all
+  namespace: linkticket
+spec:
+  podSelector:
+    matchLabels:
+      security.linkticket.io/quarantine: "true"
+  policyTypes:
+    - Ingress
+    - Egress

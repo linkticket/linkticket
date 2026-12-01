@@ -1,0 +1,68 @@
+﻿================================================================================
+6.3절 NetworkPolicy 13개 케이스 검증 요약표
+--------------------------------------------------------------------------------
+#   | 출발지                        | 목적지:포트                   | 기대     | 실측     | 판정
+--------------------------------------------------------------------------------
+1   | booking 파드                 | Redis :6379              | ALLOW  | ALLOW  | PASS
+2   | main 파드                    | Redis :6379              | DENY   | DENY   | PASS
+3   | booking·main 파드            | RDS :3306                | ALLOW  | ALLOW  | PASS
+4   | 모든 앱 파드                    | kube-dns :53             | ALLOW  | ALLOW  | PASS
+5   | ALB (퍼블릭 서브넷)              | main/booking :8000       | ALLOW  | ALLOW  | PASS
+6   | monitoring 네임스페이스          | 앱 파드 :9102               | ALLOW  | ALLOW  | PASS
+7   | booking 파드                 | monitoring NS :9090      | DENY   | DENY   | PASS
+8   | booking 파드                 | argocd NS :80            | DENY   | DENY   | PASS
+9   | 타 NS(default) 파드           | 앱 파드 :8000               | DENY   | DENY   | PASS
+10  | 앱 파드                       | 외부 인터넷 (1.1.1.1:443)     | DENY   | DENY   | PASS
+11  | 앱 파드                       | IMDS 169.254.169.254:80  | DENY   | DENY   | PASS
+12  | quarantine 라벨 파드           | 전체 통신(Egress/Ingress)    | DENY   | DENY   | PASS
+13  | db-bootstrap Job 파드        | RDS :3306                | ALLOW  | ALLOW  | PASS
+================================================================================
+
+================================================================================
+LINKTICKET 3차 EKS - 6.3절 VPC CNI NetworkPolicy 13개 케이스 실증 결과
+실행 시각: 2026-12-01 11:41:14 +09:00
+================================================================================
+
+[0] 적용된 NetworkPolicy 목록 (namespace: linkticket)
+NAME                       POD-SELECTOR                                                                            AGE
+allow-common-egress        !security.linkticket.io/quarantine                                                      12m
+allow-prometheus-metrics   app in (booking,booking-service,main,main-service),!security.linkticket.io/quarantine   12m
+booking-service-policy     app in (booking,booking-service),!security.linkticket.io/quarantine                     12m
+db-bootstrap-policy        app=db-bootstrap,!security.linkticket.io/quarantine                                     12m
+default-deny-all           <none>                                                                                  12m
+main-service-policy        app in (main,main-service),!security.linkticket.io/quarantine                           12m
+quarantine-deny-all        security.linkticket.io/quarantine=true                                                  6m55s
+
+대상 파드 및 엔드포인트:
+- mainPod: linkticket-main-85585d648c-dk4t9 (10.0.20.215)
+- bookingPod: linkticket-booking-758ccc575d-9bqwr (10.0.20.172)
+- RDS: linkticket-dev-mariadb.cbscosyigi03.ap-northeast-2.rds.amazonaws.com:3306
+- Redis: linkticket-dev-redis-001.linkticket-dev-redis.8iaoz8.apn2.cache.amazonaws.com:6379
+- ALB: http://k8s-linktick-linktick-d928164795-874793886.ap-northeast-2.elb.amazonaws.com
+
+[Case #1] booking 파드 -> Redis :6379 | 기대: ALLOW | 실측: ALLOW | 판정: PASS
+  상세: linkticket-dev-redis-001.linkticket-dev-redis.8iaoz8.apn2.cache.amazonaws.com:6379
+[Case #2] main 파드 -> Redis :6379 | 기대: DENY | 실측: DENY | 판정: PASS
+  상세: linkticket-dev-redis-001.linkticket-dev-redis.8iaoz8.apn2.cache.amazonaws.com:6379
+[Case #3] booking·main 파드 -> RDS :3306 | 기대: ALLOW | 실측: ALLOW | 판정: PASS
+  상세: booking=ALLOW, main=ALLOW (linkticket-dev-mariadb.cbscosyigi03.ap-northeast-2.rds.amazonaws.com:3306)
+[Case #4] 모든 앱 파드 -> kube-dns :53 | 기대: ALLOW | 실측: ALLOW | 판정: PASS
+  상세: DNS 조회 결과: 172.20.0.1
+[Case #5] ALB (퍼블릭 서브넷) -> main/booking :8000 | 기대: ALLOW | 실측: ALLOW | 판정: PASS
+  상세: HTTP 200 (http://k8s-linktick-linktick-d928164795-874793886.ap-northeast-2.elb.amazonaws.com/health)
+[Case #6] monitoring 네임스페이스 -> 앱 파드 :9102 | 기대: ALLOW | 실측: ALLOW | 판정: PASS
+  상세: 10.0.20.172:9102
+[Case #7] booking 파드 -> monitoring NS :9090 | 기대: DENY | 실측: DENY | 판정: PASS
+  상세: 172.20.88.247:9090
+[Case #8] booking 파드 -> argocd NS :80 | 기대: DENY | 실측: DENY | 판정: PASS
+  상세: 172.20.80.178:80
+[Case #9] 타 NS(default) 파드 -> 앱 파드 :8000 | 기대: DENY | 실측: DENY | 판정: PASS
+  상세: 10.0.20.172:8000
+[Case #10] 앱 파드 -> 외부 인터넷 (1.1.1.1:443) | 기대: DENY | 실측: DENY | 판정: PASS
+  상세: 1.1.1.1:443
+[Case #11] 앱 파드 -> IMDS 169.254.169.254:80 | 기대: DENY | 실측: DENY | 판정: PASS
+  상세: 169.254.169.254:80
+[Case #12] quarantine 라벨 파드 -> 전체 통신(Egress/Ingress) | 기대: DENY | 실측: DENY | 판정: PASS
+  상세: egress_pod=DENY, egress_ext=DENY, ingress_mon=DENY
+[Case #13] db-bootstrap Job 파드 -> RDS :3306 | 기대: ALLOW | 실측: ALLOW | 판정: PASS
+  상세: linkticket-dev-mariadb.cbscosyigi03.ap-northeast-2.rds.amazonaws.com:3306

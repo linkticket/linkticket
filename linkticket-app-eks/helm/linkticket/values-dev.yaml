@@ -8,15 +8,10 @@ image:
 config:
   # [1단계: 도메인·인증서 전] ALB 기본 주소(xxx.ap-northeast-2.elb.amazonaws.com, HTTP)로 동작 확인
   #   앞에 점(.)을 붙이면 그 하위 도메인 전체 허용 (와일드카드 * 는 settings_eks가 거부)
-  DJANGO_ALLOWED_HOSTS: ".ap-northeast-2.elb.amazonaws.com"
-  CSRF_TRUSTED_ORIGINS: ""
-  SECURE_SSL_REDIRECT: "False"   # HTTPS 리스너가 없으므로 https 리다이렉트 끔
-  SECURE_COOKIES: "False"
-  # [2단계: 도메인·인증서 적용 후] 아래로 바꾸고 ingress.annotations에 인증서·443 리스너 추가
-  # DJANGO_ALLOWED_HOSTS: "linkticket.example.com"
-  # CSRF_TRUSTED_ORIGINS: "https://linkticket.example.com"
-  # SECURE_SSL_REDIRECT: "True"
-  # SECURE_COOKIES: "True"
+  DJANGO_ALLOWED_HOSTS: "linkticket.woong.click,.ap-northeast-2.elb.amazonaws.com"   # ALB 기본 주소는 마감 전까지 디버깅용으로 유지
+  CSRF_TRUSTED_ORIGINS: "https://linkticket.woong.click"
+  SECURE_SSL_REDIRECT: "True"    # ALB HTTPS(443) 리스너 + ACM(linkticket.woong.click)
+  SECURE_COOKIES: "True"         # 세션·CSRF 쿠키 HTTPS 전용
   SESSION_BACKEND: db            # 팀 합의 1번 확정
 
 externalSecrets:

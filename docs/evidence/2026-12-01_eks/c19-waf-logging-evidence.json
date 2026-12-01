@@ -1,0 +1,7 @@
+{
+    "Timestamp":  1796097949014,
+    "Action":  "BLOCK",
+    "TerminatingRule":  "BlockWafTestHeader",
+    "HTTPMethod":  "GET",
+    "URI":  "/"
+}

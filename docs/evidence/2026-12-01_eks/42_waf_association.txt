@@ -1,0 +1,29 @@
+﻿{
+    "Name": "linkticket-dev-waf",
+    "Default": {
+        "Allow": {}
+    },
+    "Rules": [
+        {
+            "Name": "BlockWafTestHeader",
+            "Action": {
+                "Block": {}
+            },
+            "Override": null
+        },
+        {
+            "Name": "AWSManagedRulesCommonRuleSet",
+            "Action": null,
+            "Override": {
+                "Count": {}
+            }
+        },
+        {
+            "Name": "AWSManagedRulesKnownBadInputsRuleSet",
+            "Action": null,
+            "Override": {
+                "Count": {}
+            }
+        }
+    ]
+}

@@ -200,7 +200,7 @@ ingress:
     # alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
     # alb.ingress.kubernetes.io/ssl-redirect: "443"
     # alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:...
-    # alb.ingress.kubernetes.io/wafv2-acl-arn: arn:aws:wafv2:...   (2막 WAF)
+    alb.ingress.kubernetes.io/wafv2-acl-arn: arn:aws:wafv2:ap-northeast-2:797260139437:regional/webacl/linkticket-dev-waf/49cdf403-c15e-4f83-9d77-a0bd8df64aac
   bookingPaths:
     - {path: "/api/schedules/*/seats/", pathType: ImplementationSpecific}
     - {path: /api/seats, pathType: Prefix}

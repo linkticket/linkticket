@@ -1,0 +1,18 @@
+﻿apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: linkticket-services
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames:
+      - linkticket
+  selector:
+    matchLabels:
+      linkticket.io/metrics: enabled
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s

@@ -1,0 +1,32 @@
+﻿falco-talon:
+  config:
+    rulesOverride: |-
+      - rule: LinkTicket Sensitive File Read
+        description: Quarantine LinkTicket pod after sensitive file access
+        match:
+          rules:
+            - LinkTicket Sensitive File Read
+          output_fields:
+            - k8s.ns.name=linkticket
+        actions:
+          - action: Quarantine LinkTicket Pod
+            actionner: kubernetes:label
+            parameters:
+              labels:
+                security.linkticket.io/quarantine: "true"
+                app: "quarantined"
+
+      - rule: LinkTicket Network Utility Executed
+        description: Quarantine LinkTicket pod after network utility execution
+        match:
+          rules:
+            - LinkTicket Network Utility Executed
+          output_fields:
+            - k8s.ns.name=linkticket
+        actions:
+          - action: Quarantine LinkTicket Pod
+            actionner: kubernetes:label
+            parameters:
+              labels:
+                security.linkticket.io/quarantine: "true"
+                app: "quarantined"

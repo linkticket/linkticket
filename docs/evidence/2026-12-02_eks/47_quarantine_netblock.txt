@@ -1,0 +1,24 @@
+﻿[격리 차단 검증] 2026-12-02 14:34:11
+1) 대조군: 정상 파드 -> 정상 파드 (기대 CONNECTED)
+CONNECTED
+2) Egress: 격리 파드 -> 정상 파드 IP (기대 BLOCKED)
+kubectl : Defaulted container "app" out of: app, debugger-5spfh (ephem)
+위치 줄:11 문자:3
++   kubectl -n linkticket exec $Q -- python -c (& $py "10.0.17.114" $PO ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Defaulted conta...r-5spfh (ephem):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+BLOCKED TimeoutError
+3) Egress: 격리 파드 -> DNS (기대 BLOCKED)
+kubectl : Defaulted container "app" out of: app, debugger-5spfh (ephem)
+위치 줄:13 문자:3
++   kubectl -n linkticket exec $Q -- python -c "import socket`ntry:`n p ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Defaulted conta...r-5spfh (ephem):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+('172.20.0.1', 443)
+RESOLVED
+4) Ingress: 정상 파드 -> 격리 파드 10.0.17.27 (기대 BLOCKED)
+BLOCKED TimeoutError

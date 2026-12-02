@@ -57,22 +57,64 @@ jobs:
             exit 0
           fi
 
-          git show "${PR_COMMIT}:${VALUES_FILE}" \
-            > /tmp/pr-values.yaml
-            
-          # 이미지 태그가 동일하면 설정 변경으로 처리
+         
+          git show "${PR_COMMIT}:${VALUES_FILE}" > /tmp/pr-values.yaml
+
+          extract_tag() {
+          sed -nE \
+          's/^[[:space:]]*tag:[[:space:]]*"([^"]+)".*/\1/p' \
+          "$1" | head -n 1
+           }
+
+          BASE_IMAGE="$(extract_tag "$VALUES_FILE")"
+          TARGET_IMAGE="$(extract_tag /tmp/pr-values.yaml)"
+
+          if [[ -z "$BASE_IMAGE" || -z "$TARGET_IMAGE" ]]; then
+          echo "::error::Could not extract image tags."
+          exit 1
+          fi
+
           if [[ "$BASE_IMAGE" == "$TARGET_IMAGE" ]]; then
           echo "Configuration-only change; migration approval not required."
           echo "changed=false" >> "$GITHUB_OUTPUT"
           exit 0
           fi
 
-          # 이미지가 변경된 경우에만 SHA 형식 검증
           if [[ ! "$BASE_IMAGE" =~ ^[0-9a-f]{40}$ ]] ||
           [[ ! "$TARGET_IMAGE" =~ ^[0-9a-f]{40}$ ]]; then
           echo "::error::Invalid image SHA. BASE_IMAGE='$BASE_IMAGE', TARGET_IMAGE='$TARGET_IMAGE'"
           exit 1
           fi
+
+          for SHA in "$BASE_IMAGE" "$TARGET_IMAGE"; do
+          if ! git cat-file -e "${SHA}^{commit}"; then
+          echo "::error::Image commit not found: $SHA"
+          exit 1
+          fi
+          done
+
+          if ! git merge-base --is-ancestor "$BASE_IMAGE" "$TARGET_IMAGE"; then
+          echo "::error::Image history is not a forward update."
+          exit 1
+          fi
+
+          if [[ ! -f scripts/check-migration-changes.sh ]]; then
+          echo "::error::Trusted migration script is missing."
+          exit 1
+          fi
+
+          RESULT="$(bash scripts/check-migration-changes.sh "$BASE_IMAGE" "$TARGET_IMAGE")"
+          echo "$RESULT"
+
+          if grep -q '^MIGRATIONS_CHANGED=true$' <<< "$RESULT"; then
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif grep -q '^MIGRATIONS_CHANGED=false$' <<< "$RESULT"; then
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+          echo "::error::Unexpected migration check result."
+          exit 1
+          fi
+
         
       - name: Verify DB owner approval
         if: steps.migrations.outputs.changed == 'true'

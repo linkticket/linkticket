@@ -1,0 +1,15 @@
+﻿[대체 파드 타임라인] linkticket-booking-68bb4fb575-rv22b
+created=2026-12-02T05:27:45Z
+PodReadyToStartContainers=2026-12-02T05:27:45Z
+Initialized=2026-12-02T05:27:45Z
+Ready=2026-12-02T05:27:48Z
+ContainersReady=2026-12-02T05:27:48Z
+PodScheduled=2026-12-02T05:27:45Z
+--- 관련 이벤트 ---
+TIME                   REASON      MSG
+2026-12-02T05:27:45Z   Scheduled   Successfully assigned linkticket/linkticket-booking-68bb4fb575-rv22b to ip-10-0-16-106.ap-northeast-2.compute.internal
+2026-12-02T05:27:45Z   Pulled      Container image "797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-app:34a49a20e342774547619780e6c61df8cdc85d8b" already present on machine and can be accessed by the pod
+2026-12-02T05:27:45Z   Created     Container created
+2026-12-02T05:27:45Z   Started     Container started
+TIME                   OBJ                             MSG
+2026-12-02T05:27:45Z   linkticket-booking-68bb4fb575   Created pod: linkticket-booking-68bb4fb575-rv22b

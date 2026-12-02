@@ -1,0 +1,13 @@
+﻿[격리 차단 재검증 - 원래 허용 경로] 2026-12-02 14:37:59
+A) 대조: 정상 booking -> main :8000 (기대 CONNECTED)
+CONNECTED
+B) 격리 -> main :8000 (기대 BLOCKED)
+BLOCKED TimeoutError
+C) 대조: 정상 booking -> DB 3306 (기대 CONNECTED)
+CONNECTED
+D) 격리 -> DB 3306 (기대 BLOCKED)
+CONNECTED
+E) 대조: main -> 정상 booking :8000 (기대 CONNECTED)
+CONNECTED
+F) main -> 격리 10.0.17.27:8000 (기대 BLOCKED)
+BLOCKED TimeoutError

@@ -1,0 +1,10 @@
+﻿[격리 Egress 원인 분리] 2026-12-02 14:39:16
+G) 대조: 정상 booking -> 8.8.8.8:443 (원래 미허용, 기대 BLOCKED)
+BLOCKED TimeoutError
+H) 격리 -> 8.8.8.8:443 (기대 BLOCKED)
+BLOCKED TimeoutError
+--- 정책 에이전트 버전/모드 ---
+aws-node=602401143452.dkr.ecr.ap-northeast-2.amazonaws.com/amazon-k8s-cni:v1.22.4-eksbuild.14
+aws-eks-nodeagent=602401143452.dkr.ecr.ap-northeast-2.amazonaws.com/amazon/aws-network-policy-agent:v1.4.0-eksbuild.4
+["--enable-ipv6=false","--enable-network-policy=true","--enable-cloudwatch-logs=false","--enable-policy-event-logs=false","--log-file=/var/log/aws-routed-eni/network-policy-agent.log","--metrics-bind-addr=:8162","--health-probe-bind-addr=:8163","--conntrack-cache-cleanup-period=300","--conntrack-cache-table-size=524288","--log-level=debug"]
+MY_NODE_NAME=

@@ -1,0 +1,23 @@
+﻿[before] 2026-12-02 14:11:59
+--- pods (app=booking 또는 quarantined) ---
+NAME                                  READY   STATUS    RESTARTS   AGE     IP            NODE                                             NOMINATED NODE   READINESS GATES   LABELS
+linkticket-booking-68bb4fb575-2mrq9   1/1     Running   0          3h15m   10.0.17.27    ip-10-0-16-106.ap-northeast-2.compute.internal   <none>           <none>            app.kubernetes.io/component=booking,app.kubernetes.io/instance=linkticket,app.kubernetes.io/managed-by=Helm,app.kubernetes.io/name=linkticket,app.kubernetes.io/part-of=linkticket,app=booking,helm.sh/chart=linkticket-0.1.0,pod-template-hash=68bb4fb575,topology.kubernetes.io/region=ap-northeast-2,topology.kubernetes.io/zone=ap-northeast-2a
+linkticket-booking-68bb4fb575-5vsqf   1/1     Running   0          4h2m    10.0.17.212   ip-10-0-17-181.ap-northeast-2.compute.internal   <none>           <none>            app.kubernetes.io/component=booking,app.kubernetes.io/instance=linkticket,app.kubernetes.io/managed-by=Helm,app.kubernetes.io/name=linkticket,app.kubernetes.io/part-of=linkticket,app=booking,helm.sh/chart=linkticket-0.1.0,pod-template-hash=68bb4fb575,topology.kubernetes.io/region=ap-northeast-2,topology.kubernetes.io/zone=ap-northeast-2a
+linkticket-booking-68bb4fb575-mtdpd   1/1     Running   0          3h14m   10.0.23.135   ip-10-0-23-210.ap-northeast-2.compute.internal   <none>           <none>            app.kubernetes.io/component=booking,app.kubernetes.io/instance=linkticket,app.kubernetes.io/managed-by=Helm,app.kubernetes.io/name=linkticket,app.kubernetes.io/part-of=linkticket,app=booking,helm.sh/chart=linkticket-0.1.0,pod-template-hash=68bb4fb575,topology.kubernetes.io/region=ap-northeast-2,topology.kubernetes.io/zone=ap-northeast-2c
+--- pods (quarantine 라벨) ---
+--- EndpointSlice (서비스 대상) ---
+NAME                       ADDRESSTYPE   PORTS       ENDPOINTS                            AGE
+linkticket-booking-bgknh   IPv4          8000,9102   10.0.17.212,10.0.17.27,10.0.23.135   2d2h
+--- ALB target health ---
+--------------------------------------
+|        DescribeTargetHealth        |
++-------------+----------+-----------+
+|     IP      | Reason   |   State   |
++-------------+----------+-----------+
+|  10.0.23.135|  None    |  healthy  |
+|  10.0.17.212|  None    |  healthy  |
+|  10.0.17.27 |  None    |  healthy  |
++-------------+----------+-----------+
+--- 최근 이벤트 ---
+LAST SEEN   TYPE     REASON                   OBJECT               MESSAGE
+16m         Normal   SuccessfullyReconciled   ingress/linkticket   Successfully reconciled

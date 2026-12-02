@@ -1,0 +1,36 @@
+﻿[after] 2026-12-02 14:28:48
+--- pods (app=booking 또는 quarantined) ---
+NAME                                  READY   STATUS    RESTARTS   AGE     IP            NODE                                             NOMINATED NODE   READINESS GATES   LABELS
+linkticket-booking-68bb4fb575-2mrq9   1/1     Running   0          3h31m   10.0.17.27    ip-10-0-16-106.ap-northeast-2.compute.internal   <none>           <none>            app.kubernetes.io/component=booking,app.kubernetes.io/instance=linkticket,app.kubernetes.io/managed-by=Helm,app.kubernetes.io/name=linkticket,app.kubernetes.io/part-of=linkticket,app=quarantined,helm.sh/chart=linkticket-0.1.0,pod-template-hash=68bb4fb575,security.linkticket.io/quarantine=true,topology.kubernetes.io/region=ap-northeast-2,topology.kubernetes.io/zone=ap-northeast-2a
+linkticket-booking-68bb4fb575-5vsqf   1/1     Running   0          4h19m   10.0.17.212   ip-10-0-17-181.ap-northeast-2.compute.internal   <none>           <none>            app.kubernetes.io/component=booking,app.kubernetes.io/instance=linkticket,app.kubernetes.io/managed-by=Helm,app.kubernetes.io/name=linkticket,app.kubernetes.io/part-of=linkticket,app=booking,helm.sh/chart=linkticket-0.1.0,pod-template-hash=68bb4fb575,topology.kubernetes.io/region=ap-northeast-2,topology.kubernetes.io/zone=ap-northeast-2a
+linkticket-booking-68bb4fb575-mtdpd   1/1     Running   0          3h31m   10.0.23.135   ip-10-0-23-210.ap-northeast-2.compute.internal   <none>           <none>            app.kubernetes.io/component=booking,app.kubernetes.io/instance=linkticket,app.kubernetes.io/managed-by=Helm,app.kubernetes.io/name=linkticket,app.kubernetes.io/part-of=linkticket,app=booking,helm.sh/chart=linkticket-0.1.0,pod-template-hash=68bb4fb575,topology.kubernetes.io/region=ap-northeast-2,topology.kubernetes.io/zone=ap-northeast-2c
+linkticket-booking-68bb4fb575-rv22b   1/1     Running   0          63s     10.0.17.114   ip-10-0-16-106.ap-northeast-2.compute.internal   <none>           <none>            app.kubernetes.io/component=booking,app.kubernetes.io/instance=linkticket,app.kubernetes.io/managed-by=Helm,app.kubernetes.io/name=linkticket,app.kubernetes.io/part-of=linkticket,app=booking,helm.sh/chart=linkticket-0.1.0,pod-template-hash=68bb4fb575,topology.kubernetes.io/region=ap-northeast-2,topology.kubernetes.io/zone=ap-northeast-2a
+--- pods (quarantine 라벨) ---
+NAME                                  READY   STATUS    RESTARTS   AGE     IP           NODE                                             NOMINATED NODE   READINESS GATES   LABELS
+linkticket-booking-68bb4fb575-2mrq9   1/1     Running   0          3h31m   10.0.17.27   ip-10-0-16-106.ap-northeast-2.compute.internal   <none>           <none>            app.kubernetes.io/component=booking,app.kubernetes.io/instance=linkticket,app.kubernetes.io/managed-by=Helm,app.kubernetes.io/name=linkticket,app.kubernetes.io/part-of=linkticket,app=quarantined,helm.sh/chart=linkticket-0.1.0,pod-template-hash=68bb4fb575,security.linkticket.io/quarantine=true,topology.kubernetes.io/region=ap-northeast-2,topology.kubernetes.io/zone=ap-northeast-2a
+--- EndpointSlice (서비스 대상) ---
+NAME                       ADDRESSTYPE   PORTS       ENDPOINTS                             AGE
+linkticket-booking-bgknh   IPv4          8000,9102   10.0.17.212,10.0.23.135,10.0.17.114   2d2h
+--- ALB target health ---
+--------------------------------------
+|        DescribeTargetHealth        |
++-------------+----------+-----------+
+|     IP      | Reason   |   State   |
++-------------+----------+-----------+
+|  10.0.23.135|  None    |  healthy  |
+|  10.0.17.212|  None    |  healthy  |
+|  10.0.17.114|  None    |  healthy  |
++-------------+----------+-----------+
+--- 최근 이벤트 ---
+LAST SEEN   TYPE     REASON                   OBJECT                                                MESSAGE
+33m         Normal   SuccessfullyReconciled   ingress/linkticket                                    Successfully reconciled
+76s         Normal   Pulling                  pod/linkticket-booking-68bb4fb575-2mrq9               Pulling image "nicolaka/netshoot"
+66s         Normal   Pulled                   pod/linkticket-booking-68bb4fb575-2mrq9               Successfully pulled image "nicolaka/netshoot" in 10.171s (10.171s including waiting). Image size: 165856402 bytes.
+66s         Normal   Created                  pod/linkticket-booking-68bb4fb575-2mrq9               Container created
+66s         Normal   Started                  pod/linkticket-booking-68bb4fb575-2mrq9               Container started
+65s         Normal   Scheduled                pod/linkticket-booking-68bb4fb575-rv22b               Successfully assigned linkticket/linkticket-booking-68bb4fb575-rv22b to ip-10-0-16-106.ap-northeast-2.compute.internal
+65s         Normal   Pulled                   pod/linkticket-booking-68bb4fb575-rv22b               Container image "797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-app:34a49a20e342774547619780e6c61df8cdc85d8b" already present on machine and can be accessed by the pod
+65s         Normal   Created                  pod/linkticket-booking-68bb4fb575-rv22b               Container created
+65s         Normal   Started                  pod/linkticket-booking-68bb4fb575-rv22b               Container started
+65s         Normal   SuccessfulCreate         replicaset/linkticket-booking-68bb4fb575              Created pod: linkticket-booking-68bb4fb575-rv22b
+61s         Normal   SuccessfullyReconciled   targetgroupbinding/k8s-linktick-linktick-fd0942500d   Successfully reconciled

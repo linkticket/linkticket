@@ -1,0 +1,14 @@
+﻿# Terraform local state
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# Terraform plan files
+*.tfplan
+tfplan
+
+# Sensitive credentials
+*.tfvars
+*.tfvars.json
+.terraformrc
+terraform.rc

@@ -1,0 +1,132 @@
+﻿{
+    "apiVersion":  "networking.k8s.io/v1",
+    "kind":  "NetworkPolicy",
+    "metadata":  {
+                     "name":  "main-service-policy",
+                     "namespace":  "linkticket"
+                 },
+    "spec":  {
+                 "egress":  [
+                                {
+                                    "ports":  [
+                                                  {
+                                                      "port":  8000,
+                                                      "protocol":  "TCP"
+                                                  }
+                                              ],
+                                    "to":  [
+                                               {
+                                                   "podSelector":  {
+                                                                       "matchExpressions":  [
+                                                                                                {
+                                                                                                    "key":  "app",
+                                                                                                    "operator":  "In",
+                                                                                                    "values":  [
+                                                                                                                   "booking",
+                                                                                                                   "booking-service"
+                                                                                                               ]
+                                                                                                }
+                                                                                            ]
+                                                                   }
+                                               }
+                                           ]
+                                },
+                                {
+                                    "ports":  [
+                                                  {
+                                                      "port":  3306,
+                                                      "protocol":  "TCP"
+                                                  }
+                                              ],
+                                    "to":  [
+                                               {
+                                                   "ipBlock":  {
+                                                                   "cidr":  "10.0.31.0/24"
+                                                               }
+                                               },
+                                               {
+                                                   "ipBlock":  {
+                                                                   "cidr":  "10.0.32.0/24"
+                                                               }
+                                               }
+                                           ]
+                                },
+                                {
+                                    "ports":  [
+                                                  {
+                                                      "port":  2049,
+                                                      "protocol":  "TCP"
+                                                  }
+                                              ],
+                                    "to":  [
+                                               {
+                                                   "ipBlock":  {
+                                                                   "cidr":  "10.0.16.0/22"
+                                                               }
+                                               },
+                                               {
+                                                   "ipBlock":  {
+                                                                   "cidr":  "10.0.20.0/22"
+                                                               }
+                                               }
+                                           ]
+                                }
+                            ],
+                 "ingress":  [
+                                 {
+                                     "from":  [
+                                                  {
+                                                      "ipBlock":  {
+                                                                      "cidr":  "10.0.1.0/24"
+                                                                  }
+                                                  },
+                                                  {
+                                                      "ipBlock":  {
+                                                                      "cidr":  "10.0.2.0/24"
+                                                                  }
+                                                  },
+                                                  {
+                                                      "podSelector":  {
+                                                                          "matchExpressions":  [
+                                                                                                   {
+                                                                                                       "key":  "app",
+                                                                                                       "operator":  "In",
+                                                                                                       "values":  [
+                                                                                                                      "booking",
+                                                                                                                      "booking-service"
+                                                                                                                  ]
+                                                                                                   }
+                                                                                               ]
+                                                                      }
+                                                  }
+                                              ],
+                                     "ports":  [
+                                                   {
+                                                       "port":  8000,
+                                                       "protocol":  "TCP"
+                                                   }
+                                               ]
+                                 }
+                             ],
+                 "podSelector":  {
+                                     "matchExpressions":  [
+                                                              {
+                                                                  "key":  "app",
+                                                                  "operator":  "In",
+                                                                  "values":  [
+                                                                                 "main",
+                                                                                 "main-service"
+                                                                             ]
+                                                              },
+                                                              {
+                                                                  "key":  "security.linkticket.io/quarantine",
+                                                                  "operator":  "DoesNotExist"
+                                                              }
+                                                          ]
+                                 },
+                 "policyTypes":  [
+                                     "Ingress",
+                                     "Egress"
+                                 ]
+             }
+}

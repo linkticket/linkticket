@@ -45,7 +45,7 @@ customRules:
         proc.name in (bash, sh, dash, zsh, ash)
       output: >
         Shell spawned inside container
-        (user=%user.name command=%proc.cmdline container=%container.name)
+        (user=%user.name command=%proc.cmdline namespace=%k8s.ns.name pod=%k8s.pod.name pod_uid=%k8s.pod.uid container=%container.name container_id=%container.id)
       priority: WARNING
       tags: [container, process, linkticket]
 
@@ -58,7 +58,7 @@ customRules:
         fd.name in (/etc/shadow, /etc/sudoers, /root/.ssh/authorized_keys)
       output: >
         Sensitive file read inside container
-        (user=%user.name file=%fd.name process=%proc.name container=%container.name)
+        (user=%user.name file=%fd.name process=%proc.name namespace=%k8s.ns.name pod=%k8s.pod.name pod_uid=%k8s.pod.uid container=%container.name container_id=%container.id)
       priority: WARNING
       tags: [container, filesystem, linkticket]
 
@@ -70,7 +70,7 @@ customRules:
         proc.name in (apt, apt-get, apk, yum, dnf, rpm, dpkg)
       output: >
         Package manager executed inside container
-        (user=%user.name command=%proc.cmdline container=%container.name)
+        (user=%user.name command=%proc.cmdline namespace=%k8s.ns.name pod=%k8s.pod.name pod_uid=%k8s.pod.uid container=%container.name container_id=%container.id)
       priority: NOTICE
       tags: [container, process, linkticket]
 
@@ -82,6 +82,6 @@ customRules:
         proc.name in (nc, ncat, netcat, socat)
       output: >
         Network utility executed inside container
-        (user=%user.name command=%proc.cmdline container=%container.name)
+        (user=%user.name command=%proc.cmdline namespace=%k8s.ns.name pod=%k8s.pod.name pod_uid=%k8s.pod.uid container=%container.name container_id=%container.id)
       priority: WARNING
       tags: [container, network, linkticket]

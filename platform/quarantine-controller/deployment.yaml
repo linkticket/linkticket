@@ -1,0 +1,51 @@
+﻿apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: linkticket-quarantine-controller
+  namespace: linkticket-security
+  labels:
+    app.kubernetes.io/name: linkticket-quarantine-controller
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: linkticket-quarantine-controller
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: linkticket-quarantine-controller
+    spec:
+      serviceAccountName: linkticket-quarantine-controller
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: controller
+          image: 797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-quarantine-controller:0.1.8
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: POLL_INTERVAL_SECONDS
+              value: "10"
+            - name: EVIDENCE_S3_BUCKET
+              value: "linkticket-security-evidence-797260139437"
+            - name: EVIDENCE_S3_PREFIX
+              value: "quarantine"
+            - name: AWS_REGION
+              value: "ap-northeast-2"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL

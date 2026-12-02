@@ -133,11 +133,11 @@ jobs:
         run: |
           docker run --rm \
             -v /var/run/docker.sock:/var/run/docker.sock \
-            aquasec/trivy:0.64.1 image \
+            aquasec/trivy:0.76.0 image \
             --format table \
             --severity HIGH,CRITICAL \
-            --exit-code 1 \
             --ignore-unfixed \
+            --exit-code 1 \
             linkticket-app:ci
 
       - name: Configure AWS credentials

@@ -56,6 +56,14 @@ components:
       limits: {memory: 512Mi}
     autoscaling:
       maxReplicas: 16
+  main:
+    # 12/01 부하 테스트: HPA 최대(5)에 도달, CPU 282%(파드당 약 0.7코어) → main이 병목
+    # DB 연결 예산: main 10×3 + booking 16×3 = 78 ≤ 앱 계정 200, max_connections 70%(210)
+    resources:
+      requests: {cpu: 500m, memory: 256Mi}
+      limits: {memory: 512Mi}
+    autoscaling:
+      maxReplicas: 10
 
 # EFS 미디어 (11/30 태환님 PVC 준비: efs-sc, RWX 5Gi, uid/gid 10001)
 # usesMedia가 true인 main만 PVC를 붙이고, booking은 emptyDir 그대로

@@ -1,4 +1,4 @@
-﻿apiVersion: karpenter.k8s.aws/v1
+apiVersion: karpenter.k8s.aws/v1
 kind: EC2NodeClass
 metadata:
   name: default
@@ -25,6 +25,9 @@ metadata:
 spec:
   template:
     spec:
+      startupTaints:
+        - key: efs.csi.aws.com/agent-not-ready
+          effect: NoExecute
       expireAfter: 720h
       nodeClassRef:
         group: karpenter.k8s.aws

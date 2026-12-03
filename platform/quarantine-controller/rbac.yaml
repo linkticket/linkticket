@@ -24,8 +24,19 @@ rules:
       - get
   - apiGroups: [""]
     resources:
+      - pods/eviction
+    verbs:
+      - create
+  - apiGroups: [""]
+    resources:
       - events
       - services
+    verbs:
+      - get
+      - list
+  - apiGroups: ["apps"]
+    resources:
+      - replicasets
     verbs:
       - get
       - list
@@ -49,3 +60,27 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: linkticket-quarantine-controller
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: linkticket-quarantine-controller-nodes
+rules:
+  - apiGroups: [""]
+    resources:
+      - nodes
+    verbs:
+      - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: linkticket-quarantine-controller-nodes
+subjects:
+  - kind: ServiceAccount
+    name: linkticket-quarantine-controller
+    namespace: linkticket-security
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: linkticket-quarantine-controller-nodes

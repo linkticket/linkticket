@@ -1,0 +1,16 @@
+﻿[마이크로캐시 배포 확인] 2026-12-03 14:18:01
+--- 이미지 ---
+NAME                                 READY   IMAGE
+linkticket-booking-8c9b9bcc9-55pz9   true    797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-app:632a748fb0e23bedbcf3f9884dbd71130e40fc2d
+linkticket-booking-8c9b9bcc9-974d9   true    797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-app:632a748fb0e23bedbcf3f9884dbd71130e40fc2d
+linkticket-booking-8c9b9bcc9-tlrpn   true    797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-app:632a748fb0e23bedbcf3f9884dbd71130e40fc2d
+linkticket-main-655d96765d-5mvfj     true    797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-app:632a748fb0e23bedbcf3f9884dbd71130e40fc2d
+linkticket-main-655d96765d-gqshf     true    797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-app:632a748fb0e23bedbcf3f9884dbd71130e40fc2d
+--- 설정값 (main) ---
+20 objects imported automatically (use -v 2 for details).
+
+MICROCACHE_SECONDS = 5
+--- 첫 화면 응답 시간 3회 (2·3회차는 캐시 적중 기대) ---
+GET / -> 200 0.293154s
+GET / -> 200 0.169164s
+GET / -> 200 0.051974s

@@ -595,3 +595,13 @@ data 계층에 Argo CD 키 보관 시크릿(`linkticket/dev/argocd-repo`)을 추
 - 대조군 없이 원래 막혀 있던 경로만 테스트하면 격리 효과가 증명되지 않는다.
 
 **증적:** `2026-12-02_eks/47_*`, `2026-12-03_eks/52_quarantine_nextday.txt`, `53_*`(태환)
+
+## 36. EKS 파드에서 시드 실행 실패, k6 결과 한글 깨짐 (12/03 마이크로캐시 스모크)
+
+- 증상 1: `seed_loadtest --reset-seats`를 `--output` 없이 실행하자 `OSError: [Errno 30] Read-only file system: 'loadtest/out'`. 좌석 초기화(`reset: seats AVAILABLE`)는 그 전에 끝남
+- 원인 1: 앱 컨테이너는 루트 파일시스템이 읽기 전용이라 기본 출력 경로(`loadtest/out/sessions.json`)에 쓸 수 없음. 보안 설정이 의도대로 동작한 것
+- 조치 1: EKS에서는 항상 `--output /tmp/sessions.json`으로 실행하고, 가장 최근 booking 파드에서 `kubectl cp`로 `linkticket-app-eks\loadtest\out`에 받은 뒤 파드 안 파일은 즉시 삭제(`python -c "import os; os.remove(...)"`, 셸 미사용)
+- 증상 2: k6 결과를 `Out-File`로 저장하자 검사 이름의 한글이 깨짐(`??POST 醫뚯꽍 ...`)
+- 원인 2: k6는 UTF-8로 출력하는데 PowerShell 5 콘솔이 CP949로 받음
+- 조치 2: 실행 전 `[Console]::OutputEncoding = [Text.Encoding]::UTF8`, k6는 `--no-color`로 실행(색상 제어 문자 제거)
+- 참고: 스모크의 `http_req_failed 1/15`는 틀린 비밀번호 로그인(4xx 기대) 요청이라 정상. 판정은 `checks_succeeded 15/15`와 `server_error_5xx 0`으로 함

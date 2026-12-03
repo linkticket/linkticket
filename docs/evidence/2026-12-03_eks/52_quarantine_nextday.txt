@@ -1,0 +1,24 @@
+﻿[격리 파드 다음 날 상태 점검] 2026-12-03 13:31:01
+--- booking/quarantined 파드 위치 ---
+NAME                                  READY   STATUS    RESTARTS     AGE   IP            NODE                                             NOMINATED NODE   READINESS GATES
+linkticket-booking-68bb4fb575-2mrq9   1/1     Running   3 (9h ago)   26h   10.0.17.27    ip-10-0-16-106.ap-northeast-2.compute.internal   <none>           <none>
+linkticket-booking-68bb4fb575-5vsqf   1/1     Running   0            27h   10.0.17.212   ip-10-0-17-181.ap-northeast-2.compute.internal   <none>           <none>
+linkticket-booking-68bb4fb575-hn9qx   1/1     Running   0            21h   10.0.23.32    ip-10-0-23-210.ap-northeast-2.compute.internal   <none>           <none>
+linkticket-booking-68bb4fb575-mtdpd   1/1     Running   0            26h   10.0.23.135   ip-10-0-23-210.ap-northeast-2.compute.internal   <none>           <none>
+--- 재시작 이유 ---
+app restarts=3 lastReason=Error exit=137 finished=2026-12-02T18:56:44Z
+--- 차단 상태 ---
+대조: 정상 -> DB IP:3306
+CONNECTED
+격리 -> DB IP:3306 (기대 BLOCKED)
+CONNECTED
+--- 16-106 aws-node (재시작·나이) ---
+NAME             READY   STATUS    RESTARTS   AGE   IP            NODE                                             NOMINATED NODE   READINESS GATES
+aws-node-n6ltm   2/2     Running   0          26h   10.0.16.106   ip-10-0-16-106.ap-northeast-2.compute.internal   <none>           <none>
+--- HPA 마지막 스케일 시각 ---
+NAME                 CUR   LAST_SCALE
+linkticket-booking   3     2026-12-02T01:11:23Z
+linkticket-main      2     2026-12-02T01:06:37Z
+--- 격리 파드 DNS ---
+172.20.0.1 RESOLVED
+ownerReferences=

@@ -9,6 +9,7 @@ from common import metrics
 from common import redis_keys as rk
 from common.client_ip import get_client_ip
 from common.exceptions import RateLimitExceeded, SeatAlreadyHeld, SeatAlreadyReserved
+from common.microcache import MicroCacheMixin
 from common.mixins import EnvelopeMixin
 from common.permissions import IsStaffOrAdmin
 from common.response import success_response
@@ -23,7 +24,7 @@ from .serializers import (
 )
 
 
-class PerformanceListView(EnvelopeMixin, generics.ListAPIView):
+class PerformanceListView(EnvelopeMixin, MicroCacheMixin, generics.ListAPIView):
     """GET /api/performances/ — 14.1절"""
 
     serializer_class = PerformanceListSerializer
@@ -37,7 +38,7 @@ class PerformanceListView(EnvelopeMixin, generics.ListAPIView):
         return qs
 
 
-class PerformanceDetailView(EnvelopeMixin, generics.RetrieveAPIView):
+class PerformanceDetailView(EnvelopeMixin, MicroCacheMixin, generics.RetrieveAPIView):
     """GET /api/performances/{id}/ — 14.2절"""
 
     queryset = Performance.objects.all()
@@ -47,7 +48,7 @@ class PerformanceDetailView(EnvelopeMixin, generics.RetrieveAPIView):
     permission_classes = [permissions.AllowAny]
 
 
-class PerformanceScheduleListView(EnvelopeMixin, generics.ListAPIView):
+class PerformanceScheduleListView(EnvelopeMixin, MicroCacheMixin, generics.ListAPIView):
     """GET /api/performances/{id}/schedules/ — 14.2절"""
 
     serializer_class = PerformanceScheduleSerializer

@@ -15,16 +15,23 @@ from django.views.decorators.http import require_POST
 from accounts.serializers import RegisterSerializer
 from catalog.models import Performance
 from notices.models import Notice
+from .microcache import cached
 from .ui_data import SHOWS, GENRES, DEMO_NOTICES
 
 
 def catalog_rows():
+    # 5초 마이크로 캐시 (common/microcache.py). LocMemCache는 꺼낼 때마다 복사본을 주므로 호출부가 바꿔도 안전
+    return cached('catalog_rows', _catalog_rows)
+
+
+def _catalog_rows():
     rows = list(Performance.objects.filter(performance_status='PUBLISHED').prefetch_related('schedules'))
     if not rows:
         return [dict(x) for x in SHOWS], True
     result = []
     for p in rows:
-        schedule = p.schedules.order_by('performance_date').first()
+        # 미리 가져온 회차에서 가장 빠른 회차를 고른다 (order_by().first()는 공연마다 쿼리를 한 번 더 냄: N+1)
+        schedule = min(p.schedules.all(), key=lambda s: s.performance_date, default=None)
         result.append(dict(id=str(p.pk), title=p.performance_name, artist=p.performance_name, genre=p.genre,
             category=p.get_genre_display(), venue=p.venue_name, region=p.address.split(' ')[0],
             date=str(schedule.performance_date) if schedule else '', price=p.base_price, image=p.image.url if p.image else '',
@@ -141,6 +148,10 @@ def signout(request):
 
 
 def notice_rows():
+    return cached('notice_rows', _notice_rows)
+
+
+def _notice_rows():
     rows = Notice.objects.filter(is_published=True).select_related('author').order_by('-published_at','-pk')
     return [dict(id=n.pk, title=n.title, content=n.content, category=n.get_notice_type_display(),
         author=n.author.get_full_name() or 'LINKTICKET 운영팀', image=n.image.url if n.image else '', date=(n.published_at or n.created_at).strftime('%Y.%m.%d'), views=n.view_count) for n in rows]

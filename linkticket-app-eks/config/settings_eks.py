@@ -113,6 +113,8 @@ if LINKTICKET_ROLE == "booking" and not BUILD_PHASE:
 # ---------------------------------------------------------------------------
 SESSION_BACKEND = os.environ.get("SESSION_BACKEND", "db").strip().lower()
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+# main 읽기 API·화면 목록 마이크로 캐시 초 (common/microcache.py). 0이면 끔
+MICROCACHE_SECONDS = int(os.environ.get("MICROCACHE_SECONDS", "5"))
 
 if SESSION_BACKEND == "redis":
     from urllib.parse import urlsplit, urlunsplit

@@ -37,3 +37,9 @@ variable "soar_waf_ip_set_arn" {
   type        = string
   default     = "arn:aws:wafv2:ap-northeast-2:797260139437:regional/ipset/linkticket-dev-*"
 }
+
+variable "evidence_s3_bucket_arn" {
+  description = "SOAR 포렌식 증거 저장용 S3 버킷 ARN"
+  type        = string
+  default     = "arn:aws:s3:::linkticket-security-evidence-797260139437"
+}

@@ -28,3 +28,7 @@ output "soar_role_arn" {
 output "efs_csi_role_arn" {
   value = aws_iam_role.efs_csi.arn
 }
+
+output "quarantine_controller_role_arn" {
+  value = aws_iam_role.quarantine_controller.arn
+}

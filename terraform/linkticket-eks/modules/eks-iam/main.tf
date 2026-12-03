@@ -1,4 +1,4 @@
-data "aws_caller_identity" "current" {}
+﻿data "aws_caller_identity" "current" {}
 data "aws_region" "current" {}
 
 locals {
@@ -393,4 +393,46 @@ resource "aws_iam_role" "efs_csi" {
 resource "aws_iam_role_policy_attachment" "efs_csi" {
   role       = aws_iam_role.efs_csi.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonEFSCSIDriverPolicy"
+}
+
+# 10. Quarantine Controller S3 증거 업로드 IRSA (linkticket-security / linkticket-quarantine-controller)
+data "aws_iam_policy_document" "quarantine_controller_assume" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.eks.arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.oidc_provider_url}:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.oidc_provider_url}:sub"
+      values   = ["system:serviceaccount:linkticket-security:linkticket-quarantine-controller"]
+    }
+  }
+}
+
+resource "aws_iam_role" "quarantine_controller" {
+  name               = "${local.name_prefix}-quarantine-controller-role"
+  assume_role_policy = data.aws_iam_policy_document.quarantine_controller_assume.json
+}
+
+resource "aws_iam_role_policy" "quarantine_controller" {
+  name = "${local.name_prefix}-quarantine-controller-policy"
+  role = aws_iam_role.quarantine_controller.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:PutObject"]
+        Resource = "${var.evidence_s3_bucket_arn}/*"
+      }
+    ]
+  })
 }

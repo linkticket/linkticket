@@ -1,4 +1,4 @@
-﻿apiVersion: apps/v1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: linkticket-quarantine-controller
@@ -25,7 +25,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: controller
-          image: 797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-quarantine-controller:0.1.10
+          image: 797260139437.dkr.ecr.ap-northeast-2.amazonaws.com/linkticket-quarantine-controller:0.1.11
           imagePullPolicy: IfNotPresent
           env:
             - name: POLL_INTERVAL_SECONDS

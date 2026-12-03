@@ -570,3 +570,28 @@ data 계층에 Argo CD 키 보관 시크릿(`linkticket/dev/argocd-repo`)을 추
 - 원인 3: WAF 로그의 `ruleGroupList`에는 매칭 여부와 관계없이 평가한 규칙 그룹 이름이 모든 요청에 기록됨
 - 조치 3: COUNT 매칭은 `filter ispresent(nonTerminatingMatchingRules.0.ruleId)`로 찾는다(관리형 규칙 그룹을 Count로 덮어쓴 경우 그룹 이름이 여기에 기록됨). 쿼리가 실제로 매칭을 잡는지 확인하려고 **양성 대조 요청 1건**(`?q=1' OR '1'='1`)을 같은 구간에 넣는다
 - 결과: 정상 요청 663건 중 COUNT 매칭 0건, 양성 대조만 SQLiRuleSet에 탐지 (`docs/evidence/2026-12-01_eks/44_waf_countlog_query.txt`)
+
+## 35. 격리 라벨을 붙인 booking 파드가 DB·DNS에 계속 접근함 (VPC CNI 정책 에이전트 식별자)
+
+**증상**
+- Talon이 `app=quarantined`, `security.linkticket.io/quarantine=true`를 붙인 뒤 PolicyEndpoint는 정상이었다(격리 파드 IP는 `default-deny-all`, `quarantine-deny-all`에만 포함).
+- 그런데 격리 파드에서 DB 3306 연결과 DNS 53 응답이 됐다. 파드 간 8000 차단은 상대편(main) 정책 덕분이었다.
+- 같은 노드의 동일 RS 정상 파드를 옮기자 일시적으로 차단됐다(12/02 16:13).
+- 하지만 다음 날 05:56 KST 에이전트 리컨실 이후 다시 열렸다(12/03).
+
+**원인**
+- aws-network-policy-agent(v1.4.0, vpc-cni v1.22.4)는 파드 라벨이 아니라 **파드 이름 접두사**(`linkticket-booking-68bb4fb575@linkticket`)를 식별자로 쓰고, 그 식별자 단위로 eBPF 맵을 만든다.
+- 격리 파드는 RS가 놓아줘서 `ownerReferences`가 비어 있었다. 그런데도 같은 식별자가 붙었다.
+- NetworkPolicy는 합집합(additive)이다. 리컨실 때 같은 식별자로 매칭되는 PolicyEndpoint(정상 booking 허용 규칙)가 다시 합산돼 egress 맵에 재주입됐다. 덤프에서 허용 엔트리 11개를 확인했다.
+- 업그레이드로 해결되지 않는 구조적 특성이다.
+
+**조치 (SOAR 표준)**
+- 기본: 증거 수집(S3 `linkticket-security-evidence-*`) → 격리 파드 삭제 → Deployment가 정상 파드로 교체
+- 포렌식 보존이 필요할 때: RS 이름 접두사를 쓰지 않는 **다른 이름**의 독립 파드로 분리하고, ownerReferences도 없앤다. 차단은 주기적으로 재검증한다.
+- 라벨만 바꾸는 격리, cordon + 동일 RS 파드 이전은 영구 차단이 되지 않으니 쓰지 않는다.
+
+**검증 방법**
+- 정상 파드를 대조군으로 두고, 격리 파드에서 DB IP:3306과 DNS를 `python -c`로 확인한다(셸 없이, IP는 기록하지 않음).
+- 대조군 없이 원래 막혀 있던 경로만 테스트하면 격리 효과가 증명되지 않는다.
+
+**증적:** `2026-12-02_eks/47_*`, `2026-12-03_eks/52_quarantine_nextday.txt`, `53_*`(태환)

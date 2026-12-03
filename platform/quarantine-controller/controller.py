@@ -592,10 +592,7 @@ def restore_pod(core_api, pod):
         pod_name,
         pod_uid,
     )
-
-def process_quarantine_candidate(
-    core_api, networking_api, pod, apps_api=None
-):
+def process_quarantine_candidate(core_api, networking_api, pod):
     namespace = pod.metadata.namespace
     pod_name = pod.metadata.name
     pod_uid = pod.metadata.uid
@@ -609,69 +606,109 @@ def process_quarantine_candidate(
         )
         return
 
-    if annotations.get(EVIDENCE_UID_ANNOTATION) == pod_uid:
+    if annotations.get(FORENSIC_HOLD_ANNOTATION) == "true":
         logger.info(
-            "Evidence already collected: namespace=%s pod=%s uid=%s",
+            "Skipping Pod under forensic hold: namespace=%s pod=%s uid=%s",
             namespace,
             pod_name,
             pod_uid,
         )
-        if apps_api is None:
-            quarantine_pod(core_api, pod)
-        else:
-            quarantine_pod(core_api, pod, apps_api=apps_api)
-    else:
-        logger.warning(
-            "Collecting evidence before quarantine: namespace=%s pod=%s uid=%s",
-            namespace,
-            pod_name,
-            pod_uid,
-        )
-
-        evidence = collect_evidence(core_api, networking_api, pod)
-        upload_evidence(evidence, namespace, pod_name, pod_uid)
-
-        if apps_api is None:
-            quarantine_pod(
-                core_api,
-                pod,
-                evidence_collected=True,
-            )
-        else:
-            quarantine_pod(
-                core_api,
-                pod,
-                evidence_collected=True,
-                apps_api=apps_api,
-            )
-
-    # Actual sibling eviction is enabled only in the deployed Controller
-    # path where AppsV1Api is provided.
-    if apps_api is None:
         return
 
-    try:
-        evicted = evict_same_node_replica_pods(
-            core_api,
-            pod,
-            apps_api,
+    if annotations.get(EVIDENCE_UID_ANNOTATION) != pod_uid:
+        logger.warning(
+            "Collecting evidence: namespace=%s pod=%s uid=%s",
+            namespace,
+            pod_name,
+            pod_uid,
         )
-        if evicted:
-            logger.warning(
-                "Same-node sibling eviction submitted: target=%s evicted=%s",
-                pod_name,
-                evicted,
-            )
-    except RuntimeError as exc:
-        if "not cordoned" in str(exc):
+
+        evidence = collect_evidence(
+            core_api,
+            networking_api,
+            pod,
+        )
+
+        # S3 업로드가 실패하면 예외가 발생하므로 삭제 단계로 진행하지 않는다.
+        upload_evidence(
+            evidence,
+            namespace,
+            pod_name,
+            pod_uid,
+        )
+
+        # 업로드 성공 후 동일 UID의 증거 수집 완료 표시
+        core_api.patch_namespaced_pod(
+            name=pod_name,
+            namespace=namespace,
+            body={
+                "metadata": {
+	            "resourceVersion": pod.metadata.resource_version,
+                    "annotations": {
+                        EVIDENCE_UID_ANNOTATION: pod_uid,
+                    }
+                }
+            },
+        )
+
+        logger.info(
+            "Evidence upload and annotation completed: "
+            "namespace=%s pod=%s uid=%s",
+            namespace,
+            pod_name,
+            pod_uid,
+        )
+    else:
+        logger.info(
+            "Evidence already collected; retrying deletion: "
+            "namespace=%s pod=%s uid=%s",
+            namespace,
+            pod_name,
+            pod_uid,
+        )
+
+    # 현재 Pod UID와 일치하는 경우에만 삭제
+    delete_options = client.V1DeleteOptions(
+        preconditions=client.V1Preconditions(uid=pod_uid)
+    )
+
+    try:
+        core_api.delete_namespaced_pod(
+            name=pod_name,
+            namespace=namespace,
+            body=delete_options,
+        )
+        logger.warning(
+            "Quarantined Pod deletion requested: "
+            "namespace=%s pod=%s uid=%s",
+            namespace,
+            pod_name,
+            pod_uid,
+        )
+
+    except ApiException as exc:
+        if exc.status == 404:
             logger.info(
-                "Waiting for target node to be cordoned: pod=%s",
+                "Pod already deleted: namespace=%s pod=%s uid=%s",
+                namespace,
                 pod_name,
+                pod_uid,
             )
             return
+
+        if exc.status == 409:
+            logger.error(
+                "Pod UID precondition conflict; deletion skipped: "
+                "namespace=%s pod=%s uid=%s",
+                namespace,
+                pod_name,
+                pod_uid,
+            )
+            return
+
         raise
 
-def inspect_quarantined_pods(core_api, networking_api, apps_api=None):
+def inspect_quarantined_pods(core_api, networking_api):
     pods = core_api.list_namespaced_pod(namespace=TARGET_NAMESPACE)
 
     for pod in pods.items:
@@ -702,19 +739,11 @@ def inspect_quarantined_pods(core_api, networking_api, apps_api=None):
             continue
 
         try:
-            if apps_api is None:
-                process_quarantine_candidate(
-                    core_api,
-                    networking_api,
-                    pod,
-                )
-            else:
-                process_quarantine_candidate(
-                    core_api,
-                    networking_api,
-                    pod,
-                    apps_api,
-                )
+            process_quarantine_candidate(
+                core_api,
+                networking_api,
+                pod,
+            )
         except Exception:
             logger.exception(
                 "Failed to process quarantine candidate: "
@@ -723,8 +752,6 @@ def inspect_quarantined_pods(core_api, networking_api, apps_api=None):
                 pod.metadata.name,
                 pod.metadata.uid,
             )
-
-
 def shutdown(signum, frame):
     global running
     logger.info("Received shutdown signal: %s", signum)
@@ -739,8 +766,6 @@ def main():
 
     core_api = client.CoreV1Api()
     networking_api = client.NetworkingV1Api()
-    apps_api = client.AppsV1Api()
-
     logger.info(
         "LinkTicket Quarantine Controller started: "
         "namespace=%s evidence_bucket=%s",
@@ -750,7 +775,7 @@ def main():
 
     while running:
         try:
-            inspect_quarantined_pods(core_api, networking_api, apps_api)
+            inspect_quarantined_pods(core_api, networking_api)
         except ApiException as exc:
             logger.error(
                 "Kubernetes API error: status=%s reason=%s",
@@ -763,7 +788,5 @@ def main():
         time.sleep(POLL_INTERVAL_SECONDS)
 
     logger.info("LinkTicket Quarantine Controller stopped")
-
-
 if __name__ == "__main__":
     main()

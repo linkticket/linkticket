@@ -29,6 +29,7 @@ def make_pod(
         name="test-pod",
         namespace=TARGET_NAMESPACE,
         uid=uid,
+	resource_version="test-resource-version",
         labels=labels or {},
         annotations=annotations or {},
         deletion_timestamp=deletion_timestamp,
@@ -400,7 +401,15 @@ def test_existing_evidence_skips_collection_and_upload():
 
     collect.assert_not_called()
     upload.assert_not_called()
-    quarantine.assert_called_once_with(core_api, pod)
+    quarantine.assert_not_called()
+
+    core_api.delete_namespaced_pod.assert_called_once()
+
+    delete_call = core_api.delete_namespaced_pod.call_args.kwargs
+
+    assert delete_call["name"] == "test-pod"
+    assert delete_call["namespace"] == TARGET_NAMESPACE
+    assert delete_call["body"].preconditions.uid == "test-pod-uid"
 
 
 # Updated tests for evidence-aware controller behavior
@@ -1011,3 +1020,168 @@ def test_forensic_hold_pod_skips_all_quarantine_processing():
 
     restore.assert_not_called()
     process.assert_not_called()
+
+
+# Deletion safety tests
+
+def test_s3_upload_failure_prevents_pod_deletion():
+    pod = make_pod(
+        {QUARANTINE_LABEL: "true"},
+        uid="test-pod-uid",
+    )
+
+    core_api = Mock()
+    networking_api = Mock()
+
+    with patch.object(
+        controller,
+        "collect_evidence",
+        return_value={"schema_version": "1.0"},
+    ), patch.object(
+        controller,
+        "upload_evidence",
+        side_effect=RuntimeError("S3 upload failed"),
+    ):
+        with pytest.raises(RuntimeError, match="S3 upload failed"):
+            controller.process_quarantine_candidate(
+                core_api,
+                networking_api,
+                pod,
+            )
+
+    core_api.patch_namespaced_pod.assert_not_called()
+    core_api.delete_namespaced_pod.assert_not_called()
+
+
+def test_evidence_annotation_failure_prevents_pod_deletion():
+    pod = make_pod(
+        {QUARANTINE_LABEL: "true"},
+        uid="test-pod-uid",
+    )
+
+    core_api = Mock()
+    networking_api = Mock()
+
+    core_api.patch_namespaced_pod.side_effect = ApiException(
+        status=403,
+        reason="Forbidden",
+    )
+
+    with patch.object(
+        controller,
+        "collect_evidence",
+        return_value={"schema_version": "1.0"},
+    ), patch.object(
+        controller,
+        "upload_evidence",
+    ) as upload:
+
+        with pytest.raises(ApiException):
+            controller.process_quarantine_candidate(
+                core_api,
+                networking_api,
+                pod,
+            )
+
+    upload.assert_called_once()
+    core_api.patch_namespaced_pod.assert_called_once()
+    core_api.delete_namespaced_pod.assert_not_called()
+
+
+def test_forensic_hold_prevents_evidence_collection_and_deletion():
+    pod = make_pod(
+        {QUARANTINE_LABEL: "true"},
+        annotations={
+            controller.FORENSIC_HOLD_ANNOTATION: "true",
+        },
+        uid="test-pod-uid",
+    )
+
+    core_api = Mock()
+    networking_api = Mock()
+
+    with patch.object(
+        controller,
+        "collect_evidence",
+    ) as collect, patch.object(
+        controller,
+        "upload_evidence",
+    ) as upload:
+
+        controller.process_quarantine_candidate(
+            core_api,
+            networking_api,
+            pod,
+        )
+
+    collect.assert_not_called()
+    upload.assert_not_called()
+    core_api.patch_namespaced_pod.assert_not_called()
+    core_api.delete_namespaced_pod.assert_not_called()
+
+
+def test_uid_conflict_uses_original_pod_uid_precondition():
+    pod = make_pod(
+        {QUARANTINE_LABEL: "true"},
+        annotations={
+            controller.EVIDENCE_UID_ANNOTATION: "test-pod-uid",
+        },
+        uid="test-pod-uid",
+    )
+
+    core_api = Mock()
+    networking_api = Mock()
+
+    core_api.delete_namespaced_pod.side_effect = ApiException(
+        status=409,
+        reason="Conflict",
+    )
+
+    controller.process_quarantine_candidate(
+        core_api,
+        networking_api,
+        pod,
+    )
+
+    core_api.delete_namespaced_pod.assert_called_once()
+
+    delete_options = core_api.delete_namespaced_pod.call_args.kwargs["body"]
+
+    assert delete_options.preconditions.uid == "test-pod-uid"
+
+def test_resource_version_conflict_prevents_pod_deletion():
+    pod = make_pod(
+        {QUARANTINE_LABEL: "true"},
+        uid="test-pod-uid",
+    )
+
+    core_api = Mock()
+    networking_api = Mock()
+
+    core_api.patch_namespaced_pod.side_effect = ApiException(
+        status=409,
+        reason="Conflict",
+    )
+
+    with patch.object(
+        controller,
+        "collect_evidence",
+        return_value={"schema_version": "1.0"},
+    ), patch.object(
+        controller,
+        "upload_evidence",
+    ):
+        with pytest.raises(ApiException):
+            controller.process_quarantine_candidate(
+                core_api,
+                networking_api,
+                pod,
+            )
+
+    patch_body = core_api.patch_namespaced_pod.call_args.kwargs["body"]
+
+    assert (
+        patch_body["metadata"]["resourceVersion"]
+        == "test-resource-version"
+    )
+    core_api.delete_namespaced_pod.assert_not_called()

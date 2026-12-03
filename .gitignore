@@ -30,3 +30,5 @@ Thumbs.db
 .idea/
 .vscode/
 "@ | Set-Content -Encoding utf8 .gitignore
+# Office 임시 잠금 파일
+~$*

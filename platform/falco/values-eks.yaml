@@ -89,6 +89,27 @@ customRules:
       priority: WARNING
       tags: [container, network, linkticket]
 
+    - rule: LinkTicket Inbound Connection Accepted
+      desc: Observe accepted inbound connections inside containers
+      condition: >
+        container.id != host and
+        evt.type in (accept, accept4) and
+        fd.is_server=true
+      output: >
+        Inbound connection accepted
+        (event_type=%evt.type
+        client_ip=%fd.cip server_ip=%fd.sip
+        local_ip=%fd.lip remote_ip=%fd.rip
+        client_port=%fd.cport server_port=%fd.sport
+        local_port=%fd.lport remote_port=%fd.rport
+        protocol=%fd.l4proto
+        is_server=%fd.is_server
+        process=%proc.name
+        namespace=%k8s.ns.name pod=%k8s.pod.name
+        container=%container.name container_ip=%container.ip)
+      priority: WARNING
+      tags: [container, network, linkticket, soar]
+
 responseActions:
   enabled: true
 

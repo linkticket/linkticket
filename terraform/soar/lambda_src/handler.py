@@ -1,4 +1,4 @@
-﻿import json
+import json
 import logging
 import os
 import ipaddress
@@ -50,6 +50,7 @@ SEVERITY_RANK = {
 MIN_SEVERITY = "warning"
 
 IP_SOURCE_FIELDS = (
+    "fd.cip",
     "source_ip",
     "src_ip",
     "client_ip",
@@ -96,7 +97,7 @@ def correlate_event(source, candidate_ip, timestamp_ms):
     )
 
     start_key = f"{max(0, timestamp_ms - CORRELATION_WINDOW_MS):013d}#"
-    end_key = f"{timestamp_ms + CORRELATION_WINDOW_MS:013d}#\\uffff"
+    end_key = f"{timestamp_ms + CORRELATION_WINDOW_MS:013d}#\uffff"
 
     query_args = {
         "KeyConditionExpression": (
@@ -119,10 +120,14 @@ def correlate_event(source, candidate_ip, timestamp_ms):
 
         query_args["ExclusiveStartKey"] = last_key
 
-    other_source = "ALB" if source == "WAF" else "WAF"
+    if {"WAF", "ALB", "FALCO"}.issubset(found_sources):
+        return "CORRELATED_3_SOURCE"
 
-    if other_source in found_sources:
+    if {"WAF", "ALB"}.issubset(found_sources):
         return "CORRELATED"
+
+    if len(found_sources) >= 2:
+        return "PARTIAL_CORRELATION"
 
     return "PENDING_CORRELATION"
 
@@ -148,6 +153,40 @@ def find_candidate_ip(body, output_fields):
             return parsed_ip, key
     return None, None
 
+def parse_falco_timestamp_ms(body, output_fields):
+    for value in (
+        body.get("time"),
+        body.get("timestamp"),
+        output_fields.get("evt.time"),
+    ):
+        if value is None:
+            continue
+
+        try:
+            if isinstance(value, (int, float)) or str(value).strip().isdigit():
+                timestamp = int(float(value))
+
+                if timestamp >= 10**18:
+                    return timestamp // 1_000_000
+                if timestamp >= 10**15:
+                    return timestamp // 1_000
+                if timestamp >= 10**12:
+                    return timestamp
+                return timestamp * 1000
+
+            parsed = datetime.fromisoformat(
+                str(value).replace("Z", "+00:00")
+            )
+
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+
+            return int(parsed.timestamp() * 1000)
+
+        except (ValueError, TypeError, OverflowError):
+            continue
+
+    return None
 
 def analyze_event(body, message_id):
     output_fields = body.get("output_fields") or {}
@@ -184,9 +223,21 @@ def analyze_event(body, message_id):
 
     base_log["candidate_ipv4"] = str(candidate_ip)
     base_log["source_ip_field"] = source_field
-    base_log["decision"] = validate_public_ip(candidate_ip)
-    log_result(base_log)
 
+    ip_decision = validate_public_ip(candidate_ip)
+    event_timestamp_ms = parse_falco_timestamp_ms(body, output_fields)
+
+    correlation_status = (
+        correlate_event("FALCO", candidate_ip, event_timestamp_ms)
+        if ip_decision == "DRY_RUN_CANDIDATE"
+        else "NOT_ELIGIBLE"
+    )
+
+    base_log["decision"] = ip_decision
+    base_log["event_timestamp_ms"] = event_timestamp_ms
+    base_log["correlation_status"] = correlation_status
+
+    log_result(base_log)
 
 def parse_alb_client_ip(line):
     try:

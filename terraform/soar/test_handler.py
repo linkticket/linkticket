@@ -1,4 +1,4 @@
-﻿import os
+import os
 import sys
 import json
 import gzip
@@ -131,6 +131,36 @@ def test_existing_sqs_falco_event_processing(monkeypatch):
     assert response == {"batchItemFailures": []}
     assert results[0]["message"] == "SOAR_EVENT_PROCESSED"
     assert results[0]["action"] == "NO_WAF_CHANGE"
+
+
+def test_falco_fd_cip_extraction(monkeypatch):
+    results = []
+    monkeypatch.setattr(app, "log_result", lambda data: results.append(data))
+
+    event = {
+        "Records": [{
+            "messageId": "falco-fd-cip-001",
+            "body": json.dumps({
+                "priority": "warning",
+                "rule": "LinkTicket Inbound Connection Accepted",
+                "output_fields": {
+                    "fd.cip": "8.8.8.8",
+                    "fd.sip": "10.0.1.20",
+                    "fd.rip": "8.8.8.8",
+                    "k8s.ns.name": "linkticket",
+                    "k8s.pod.name": "linkticket-app"
+                }
+            })
+        }]
+    }
+
+    response = app.handler(event, None)
+
+    assert response == {"batchItemFailures": []}
+    assert len(results) == 1
+    assert results[0]["candidate_ipv4"] == "8.8.8.8"
+    assert results[0]["source_ip_field"] == "fd.cip"
+    assert results[0]["decision"] != "NO_SOURCE_IP"
 class FakeCondition:
     def __init__(self, parts):
         self.parts = parts
@@ -219,3 +249,62 @@ def test_correlation_dynamodb_not_configured(monkeypatch):
     result = app.correlate_event("WAF", "8.8.8.8", 1000000)
 
     assert result == "DYNAMODB_NOT_CONFIGURED"
+
+def test_falco_three_source_correlation(monkeypatch):
+    setup_fake_correlation(monkeypatch)
+
+    timestamp = 1796794166272
+    candidate_ip = "8.8.8.8"
+
+    app.correlate_event("WAF", candidate_ip, timestamp)
+    app.correlate_event("ALB", candidate_ip, timestamp + 1000)
+
+    results = []
+    monkeypatch.setattr(
+        app, "log_result",
+        lambda data: results.append(data)
+    )
+
+    body = {
+        "priority": "warning",
+        "rule": "LinkTicket Inbound Connection Accepted",
+        "timestamp": timestamp + 2000,
+        "output_fields": {
+            "fd.cip": candidate_ip,
+            "fd.sip": "10.0.1.20",
+            "k8s.ns.name": "linkticket"
+        }
+    }
+
+    app.analyze_event(body, "falco-3way-test")
+
+    assert results[0]["candidate_ipv4"] == candidate_ip
+    assert results[0]["source_ip_field"] == "fd.cip"
+    assert results[0]["correlation_status"] == "CORRELATED_3_SOURCE"
+
+def test_parse_falco_timestamp_seconds():
+    result = app.parse_falco_timestamp_ms(
+        {"timestamp": 1796794166}, {}
+    )
+    assert result == 1796794166000
+
+
+def test_parse_falco_timestamp_milliseconds():
+    result = app.parse_falco_timestamp_ms(
+        {"timestamp": 1796794166272}, {}
+    )
+    assert result == 1796794166272
+
+
+def test_parse_falco_timestamp_microseconds():
+    result = app.parse_falco_timestamp_ms(
+        {"timestamp": 1796794166272000}, {}
+    )
+    assert result == 1796794166272
+
+
+def test_parse_falco_timestamp_iso8601():
+    result = app.parse_falco_timestamp_ms(
+        {"timestamp": "2026-12-09T00:09:26.272Z"}, {}
+    )
+    assert result == 1796774966272

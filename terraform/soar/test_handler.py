@@ -133,34 +133,71 @@ def test_existing_sqs_falco_event_processing(monkeypatch):
     assert results[0]["action"] == "NO_WAF_CHANGE"
 
 
-def test_falco_fd_cip_extraction(monkeypatch):
+def test_falco_private_fd_cip_is_not_treated_as_client_ip(monkeypatch):
+    setup_fake_correlation(monkeypatch)
     results = []
     monkeypatch.setattr(app, "log_result", lambda data: results.append(data))
 
-    event = {
-        "Records": [{
-            "messageId": "falco-fd-cip-001",
-            "body": json.dumps({
-                "priority": "warning",
-                "rule": "LinkTicket Inbound Connection Accepted",
-                "output_fields": {
-                    "fd.cip": "8.8.8.8",
-                    "fd.sip": "10.0.1.20",
-                    "fd.rip": "8.8.8.8",
-                    "k8s.ns.name": "linkticket",
-                    "k8s.pod.name": "linkticket-app"
-                }
-            })
-        }]
+    body = {
+        "priority": "warning",
+        "rule": "LinkTicket Inbound Connection Accepted",
+        "timestamp": 1796794166272,
+        "output_fields": {
+            "fd.cip": "10.0.1.9",
+            "container.ip": "10.0.21.185",
+            "k8s.ns.name": "linkticket",
+            "k8s.pod.name": "linkticket-main"
+        }
     }
+    app.analyze_event(body, "falco-private-peer")
+    assert results[0]["candidate_ipv4"] is None
+    assert results[0]["decision"] == "NO_ALB_TARGET_MATCH"
 
-    response = app.handler(event, None)
 
-    assert response == {"batchItemFailures": []}
-    assert len(results) == 1
+def test_alb_target_mapping_resolves_falco_to_external_client(monkeypatch):
+    table = setup_fake_correlation(monkeypatch)
+    timestamp = 1796794166272
+    app.store_alb_target_mapping("10.0.21.185", "8.8.8.8", timestamp)
+    client_ip, status = app.lookup_alb_client_ip("10.0.21.185", timestamp + 1000)
+    assert client_ip == "8.8.8.8"
+    assert status == "UNIQUE_ALB_TARGET_MATCH"
+
+    results = []
+    monkeypatch.setattr(app, "log_result", lambda data: results.append(data))
+    app.correlate_event("WAF", "8.8.8.8", timestamp)
+    app.correlate_event("ALB", "8.8.8.8", timestamp)
+    body = {
+        "priority": "warning",
+        "rule": "LinkTicket Inbound Connection Accepted",
+        "timestamp": timestamp + 1000,
+        "output_fields": {
+            "fd.cip": "10.0.1.9",
+            "container.ip": "10.0.21.185",
+            "k8s.ns.name": "linkticket",
+            "k8s.pod.name": "linkticket-main"
+        }
+    }
+    app.analyze_event(body, "falco-three-source")
     assert results[0]["candidate_ipv4"] == "8.8.8.8"
-    assert results[0]["source_ip_field"] == "fd.cip"
-    assert results[0]["decision"] != "NO_SOURCE_IP"
+    assert results[0]["source_ip_attribution"] == "UNIQUE_ALB_TARGET_MATCH"
+    assert results[0]["correlation_status"] == "CORRELATED_3_SOURCE"
+
+
+def test_ambiguous_alb_target_mapping_is_rejected(monkeypatch):
+    setup_fake_correlation(monkeypatch)
+    timestamp = 1796794166272
+    app.store_alb_target_mapping("10.0.21.185", "8.8.8.8", timestamp)
+    app.store_alb_target_mapping("10.0.21.185", "1.1.1.1", timestamp + 1000)
+    client_ip, status = app.lookup_alb_client_ip("10.0.21.185", timestamp + 500)
+    assert client_ip is None
+    assert status == "AMBIGUOUS_ALB_TARGET_MATCH"
+
+
+def test_parse_alb_target_ip():
+    line = 'https 2026-12-09T06:43:03.000000Z app/alb 203.0.113.10:54321 10.0.21.185:8000 0.001 0.002 0.000 200 200 0 123 "HEAD https://linkticket.woong.click:443/ HTTP/1.1" "curl"'
+    assert str(app.parse_alb_target_ip(line)) == "10.0.21.185"
+
+
 class FakeCondition:
     def __init__(self, parts):
         self.parts = parts
@@ -250,37 +287,38 @@ def test_correlation_dynamodb_not_configured(monkeypatch):
 
     assert result == "DYNAMODB_NOT_CONFIGURED"
 
-def test_falco_three_source_correlation(monkeypatch):
+
+def test_delayed_alb_log_can_correlate_previously_seen_falco_event(monkeypatch):
     setup_fake_correlation(monkeypatch)
-
     timestamp = 1796794166272
-    candidate_ip = "8.8.8.8"
-
-    app.correlate_event("WAF", candidate_ip, timestamp)
-    app.correlate_event("ALB", candidate_ip, timestamp + 1000)
-
     results = []
-    monkeypatch.setattr(
-        app, "log_result",
-        lambda data: results.append(data)
+    monkeypatch.setattr(app, "log_result", lambda data: results.append(data))
+
+    # Falco arrives first and is retained by target Pod IP.
+    app.store_falco_target_event("10.0.21.185", timestamp, "linkticket-main")
+    # WAF evidence is already present for the public client.
+    app.correlate_event("WAF", "8.8.8.8", timestamp)
+    # Later S3 ALB log supplies the client<->target mapping.
+    app.store_alb_target_mapping("10.0.21.185", "8.8.8.8", timestamp + 1000)
+    joined = app.attribute_falco_events_for_alb_target(
+        "10.0.21.185", timestamp + 1000
     )
+    assert joined["status"] == "UNIQUE_ALB_CLIENT_TEMPORAL_MATCH"
+    assert joined["correlated_falco_events"] == 1
+    assert app.correlate_event("ALB", "8.8.8.8", timestamp + 1000) == "CORRELATED_3_SOURCE"
 
-    body = {
-        "priority": "warning",
-        "rule": "LinkTicket Inbound Connection Accepted",
-        "timestamp": timestamp + 2000,
-        "output_fields": {
-            "fd.cip": candidate_ip,
-            "fd.sip": "10.0.1.20",
-            "k8s.ns.name": "linkticket"
-        }
-    }
 
-    app.analyze_event(body, "falco-3way-test")
-
-    assert results[0]["candidate_ipv4"] == candidate_ip
-    assert results[0]["source_ip_field"] == "fd.cip"
-    assert results[0]["correlation_status"] == "CORRELATED_3_SOURCE"
+def test_delayed_alb_join_rejects_multiple_client_ips(monkeypatch):
+    setup_fake_correlation(monkeypatch)
+    timestamp = 1796794166272
+    app.store_falco_target_event("10.0.21.185", timestamp, "linkticket-main")
+    app.store_alb_target_mapping("10.0.21.185", "8.8.8.8", timestamp)
+    app.store_alb_target_mapping("10.0.21.185", "1.1.1.1", timestamp + 1000)
+    joined = app.attribute_falco_events_for_alb_target(
+        "10.0.21.185", timestamp + 500
+    )
+    assert joined["status"] == "AMBIGUOUS_ALB_CLIENTS"
+    assert joined["correlated_falco_events"] == 0
 
 def test_parse_falco_timestamp_seconds():
     result = app.parse_falco_timestamp_ms(
@@ -308,3 +346,46 @@ def test_parse_falco_timestamp_iso8601():
         {"timestamp": "2026-12-09T00:09:26.272Z"}, {}
     )
     assert result == 1796774966272
+
+
+def test_waf_allow_event_is_stored_for_correlation(monkeypatch):
+    table = setup_fake_correlation(monkeypatch)
+
+    result = run_waf_test(monkeypatch, {
+        "timestamp": 1796794166272,
+        "action": "ALLOW",
+        "terminatingRuleId": "Default_Action",
+        "httpRequest": {
+            "clientIp": "8.8.8.8",
+            "httpMethod": "GET",
+            "uri": "/"
+        }
+    })
+
+    assert result["block_eligibility"] == "REQUIRES_MORE_EVIDENCE"
+    assert result["correlation_status"] == "PENDING_CORRELATION"
+    assert result["action_taken"] == "NO_WAF_CHANGE"
+    assert len(table.items) == 1
+    assert table.items[0]["source"] == "WAF"
+    assert table.items[0]["source_ip"] == "8.8.8.8"
+
+
+def test_waf_block_keeps_existing_eligibility(monkeypatch):
+    table = setup_fake_correlation(monkeypatch)
+
+    result = run_waf_test(monkeypatch, {
+        "timestamp": 1796794166272,
+        "action": "BLOCK",
+        "terminatingRuleId": "SuspiciousRule",
+        "httpRequest": {
+            "clientIp": "8.8.8.8",
+            "httpMethod": "GET",
+            "uri": "/"
+        }
+    })
+
+    assert result["block_eligibility"] == "REQUIRES_CORRELATION"
+    assert result["correlation_status"] == "PENDING_CORRELATION"
+    assert result["action_taken"] == "NO_WAF_CHANGE"
+    assert len(table.items) == 1
+    assert table.items[0]["source"] == "WAF"

@@ -35,6 +35,10 @@ correlation_table = (
 )
 CORRELATION_WINDOW_MS = 5 * 60 * 1000
 CORRELATION_TTL_SECONDS = 3600
+# Falco accept events are TCP connection events, not HTTP requests.
+# Attribute only when one unique ALB client IP maps to the same target Pod
+# within this narrow window. Ambiguous matches are rejected.
+FALCO_ALB_MAPPING_WINDOW_MS = 30 * 1000
 
 SEVERITY_RANK = {
     "emergency": 0,
@@ -50,7 +54,6 @@ SEVERITY_RANK = {
 MIN_SEVERITY = "warning"
 
 IP_SOURCE_FIELDS = (
-    "fd.cip",
     "source_ip",
     "src_ip",
     "client_ip",
@@ -130,6 +133,157 @@ def correlate_event(source, candidate_ip, timestamp_ms):
         return "PARTIAL_CORRELATION"
 
     return "PENDING_CORRELATION"
+
+
+def parse_alb_target_ip(line):
+    """Extract the target IP from the ALB access-log target:port field."""
+    try:
+        fields = shlex.split(line)
+        if len(fields) < 5 or fields[4] == "-":
+            return None
+        endpoint = fields[4]
+        ip_text, separator, port = endpoint.rpartition(":")
+        if not separator or not port.isdigit():
+            return None
+        candidate_ip = ipaddress.ip_address(ip_text)
+        if isinstance(candidate_ip, ipaddress.IPv4Address) and candidate_ip.is_private:
+            return candidate_ip
+    except (ValueError, IndexError):
+        pass
+    return None
+
+
+def store_alb_target_mapping(target_ip, client_ip, timestamp_ms):
+    """Store ALB-verified client IP keyed by the actual EKS target Pod IP."""
+    if correlation_table is None or timestamp_ms is None:
+        return "MAPPING_NOT_STORED"
+    timestamp_ms = int(timestamp_ms)
+    correlation_table.put_item(
+        Item={
+            "source_ip": str(target_ip),
+            "event_key": f"{timestamp_ms:013d}#ALB_TARGET#{uuid.uuid4().hex}",
+            "source": "ALB_TARGET",
+            "client_ip": str(client_ip),
+            "event_timestamp_ms": timestamp_ms,
+            "expires_at": int(datetime.now(timezone.utc).timestamp()) + CORRELATION_TTL_SECONDS,
+        }
+    )
+    return "MAPPING_STORED"
+
+
+def lookup_alb_client_ip(target_ip, timestamp_ms):
+    """Return an ALB-attributed client IP only for a unique target/time match."""
+    if correlation_table is None:
+        return None, "DYNAMODB_NOT_CONFIGURED"
+    if not target_ip or timestamp_ms is None:
+        return None, "MISSING_TARGET_OR_TIMESTAMP"
+
+    timestamp_ms = int(timestamp_ms)
+    start_key = f"{max(0, timestamp_ms - FALCO_ALB_MAPPING_WINDOW_MS):013d}#"
+    end_key = f"{timestamp_ms + FALCO_ALB_MAPPING_WINDOW_MS:013d}#\uffff"
+    query_args = {
+        "KeyConditionExpression": (
+            Key("source_ip").eq(str(target_ip))
+            & Key("event_key").between(start_key, end_key)
+        )
+    }
+    client_ips = set()
+    while True:
+        response = correlation_table.query(**query_args)
+        for item in response.get("Items", []):
+            if item.get("source") == "ALB_TARGET" and item.get("client_ip"):
+                client_ips.add(item["client_ip"])
+        last_key = response.get("LastEvaluatedKey")
+        if not last_key:
+            break
+        query_args["ExclusiveStartKey"] = last_key
+
+    if len(client_ips) == 1:
+        return next(iter(client_ips)), "UNIQUE_ALB_TARGET_MATCH"
+    if not client_ips:
+        return None, "NO_ALB_TARGET_MATCH"
+    return None, "AMBIGUOUS_ALB_TARGET_MATCH"
+
+
+def store_falco_target_event(target_ip, timestamp_ms, pod_name=None):
+    """Persist the Falco accept event until its delayed ALB log arrives."""
+    if correlation_table is None or timestamp_ms is None:
+        return "FALCO_TARGET_NOT_STORED"
+    timestamp_ms = int(timestamp_ms)
+    correlation_table.put_item(
+        Item={
+            "source_ip": str(target_ip),
+            "event_key": f"{timestamp_ms:013d}#FALCO_TARGET#{uuid.uuid4().hex}",
+            "source": "FALCO_TARGET",
+            "pod_name": pod_name or "unknown",
+            "event_timestamp_ms": timestamp_ms,
+            "expires_at": int(datetime.now(timezone.utc).timestamp()) + CORRELATION_TTL_SECONDS,
+        }
+    )
+    return "FALCO_TARGET_STORED"
+
+
+def attribute_falco_events_for_alb_target(target_ip, timestamp_ms):
+    """Join delayed ALB records to Falco target events only for a unique client."""
+    if correlation_table is None or timestamp_ms is None:
+        return {"status": "DYNAMODB_NOT_CONFIGURED", "correlated_falco_events": 0}
+    timestamp_ms = int(timestamp_ms)
+    start_key = f"{max(0, timestamp_ms - FALCO_ALB_MAPPING_WINDOW_MS):013d}#"
+    end_key = f"{timestamp_ms + FALCO_ALB_MAPPING_WINDOW_MS:013d}#\uffff"
+    query_args = {
+        "KeyConditionExpression": (
+            Key("source_ip").eq(str(target_ip))
+            & Key("event_key").between(start_key, end_key)
+        )
+    }
+    records = []
+    while True:
+        response = correlation_table.query(**query_args)
+        records.extend(response.get("Items", []))
+        last_key = response.get("LastEvaluatedKey")
+        if not last_key:
+            break
+        query_args["ExclusiveStartKey"] = last_key
+
+    client_ips = {
+        item.get("client_ip") for item in records
+        if item.get("source") == "ALB_TARGET" and item.get("client_ip")
+    }
+    falco_events = [
+        item for item in records if item.get("source") == "FALCO_TARGET"
+    ]
+    if not falco_events:
+        return {"status": "NO_FALCO_TARGET_EVENT", "correlated_falco_events": 0}
+    if len(client_ips) != 1:
+        return {
+            "status": "AMBIGUOUS_ALB_CLIENTS" if client_ips else "NO_ALB_CLIENT_MAPPING",
+            "correlated_falco_events": 0,
+        }
+
+    client_ip = next(iter(client_ips))
+    try:
+        parsed_client_ip = ipaddress.ip_address(client_ip)
+    except ValueError:
+        return {"status": "INVALID_ALB_CLIENT_IP", "correlated_falco_events": 0}
+    if not isinstance(parsed_client_ip, ipaddress.IPv4Address):
+        return {"status": "INVALID_ALB_CLIENT_IP", "correlated_falco_events": 0}
+    if validate_public_ip(parsed_client_ip) != "DRY_RUN_CANDIDATE":
+        return {"status": "ALB_CLIENT_NOT_ELIGIBLE", "correlated_falco_events": 0}
+
+    correlated = 0
+    seen_timestamps = set()
+    for item in falco_events:
+        falco_ts = int(item.get("event_timestamp_ms", 0))
+        if not falco_ts or falco_ts in seen_timestamps:
+            continue
+        seen_timestamps.add(falco_ts)
+        correlate_event("FALCO", parsed_client_ip, falco_ts)
+        correlated += 1
+    return {
+        "status": "UNIQUE_ALB_CLIENT_TEMPORAL_MATCH",
+        "client_ip": str(parsed_client_ip),
+        "correlated_falco_events": correlated,
+    }
 
 
 def validate_public_ip(candidate_ip):
@@ -215,17 +369,47 @@ def analyze_event(body, message_id):
         log_result(base_log)
         return
 
-    candidate_ip, source_field = find_candidate_ip(body, output_fields)
-    if candidate_ip is None:
-        base_log["decision"] = "NO_SOURCE_IP"
-        log_result(base_log)
-        return
+    event_timestamp_ms = parse_falco_timestamp_ms(body, output_fields)
+    rule_name = body.get("rule", "")
+
+    if rule_name == "LinkTicket Inbound Connection Accepted":
+        # fd.cip is the immediate TCP peer (normally an internal ALB address),
+        # never the Internet client. Resolve the client through ALB access logs.
+        target_ip_text = output_fields.get("container.ip")
+        try:
+            target_ip = ipaddress.ip_address(str(target_ip_text))
+            if not isinstance(target_ip, ipaddress.IPv4Address) or not target_ip.is_private:
+                raise ValueError("Falco target is not a private IPv4 address")
+        except ValueError:
+            base_log["decision"] = "INVALID_FALCO_TARGET_IP"
+            log_result(base_log)
+            return
+
+        store_falco_target_event(
+            target_ip, event_timestamp_ms, output_fields.get("k8s.pod.name")
+        )
+        client_ip_text, attribution_status = lookup_alb_client_ip(
+            target_ip, event_timestamp_ms
+        )
+        base_log["falco_target_ip"] = str(target_ip)
+        base_log["source_ip_attribution"] = attribution_status
+        if not client_ip_text:
+            base_log["decision"] = attribution_status
+            log_result(base_log)
+            return
+        candidate_ip = ipaddress.ip_address(client_ip_text)
+        source_field = "ALB_ACCESS_LOG.target:port->client:port"
+    else:
+        candidate_ip, source_field = find_candidate_ip(body, output_fields)
+        if candidate_ip is None:
+            base_log["decision"] = "NO_SOURCE_IP"
+            log_result(base_log)
+            return
 
     base_log["candidate_ipv4"] = str(candidate_ip)
     base_log["source_ip_field"] = source_field
 
     ip_decision = validate_public_ip(candidate_ip)
-    event_timestamp_ms = parse_falco_timestamp_ms(body, output_fields)
 
     correlation_status = (
         correlate_event("FALCO", candidate_ip, event_timestamp_ms)
@@ -290,30 +474,51 @@ def process_alb_log_record(record):
         "utf-8", errors="replace"
     )
 
-    processed = 0
+    parsed_records = []
     for line in log_data.splitlines():
         if not line.strip():
             continue
-
-        candidate_ip = parse_alb_client_ip(line)
-        if candidate_ip is None:
+        client_ip = parse_alb_client_ip(line)
+        if client_ip is None:
             continue
-
         event_timestamp_ms = parse_alb_timestamp_ms(line)
-        ip_decision = validate_public_ip(candidate_ip)
+        target_ip = parse_alb_target_ip(line)
+        parsed_records.append((client_ip, event_timestamp_ms, target_ip))
 
+    # First persist every target/client tuple in this S3 object. This avoids
+    # treating the first line as unique before later lines in the same file
+    # reveal another client using the same target Pod in the same time window.
+    for client_ip, event_timestamp_ms, target_ip in parsed_records:
+        if target_ip is not None and event_timestamp_ms is not None:
+            store_alb_target_mapping(target_ip, client_ip, event_timestamp_ms)
+
+    processed = 0
+    seen_falco_joins = set()
+    for client_ip, event_timestamp_ms, target_ip in parsed_records:
+        ip_decision = validate_public_ip(client_ip)
         correlation_status = (
-            correlate_event("ALB", candidate_ip, event_timestamp_ms)
+            correlate_event("ALB", client_ip, event_timestamp_ms)
             if ip_decision == "DRY_RUN_CANDIDATE"
+            and event_timestamp_ms is not None
             else "NOT_ELIGIBLE"
         )
+        target_join = {"status": "NO_TARGET_MAPPING", "correlated_falco_events": 0}
+        if target_ip is not None and event_timestamp_ms is not None:
+            join_key = (str(target_ip), int(event_timestamp_ms))
+            if join_key not in seen_falco_joins:
+                target_join = attribute_falco_events_for_alb_target(
+                    target_ip, event_timestamp_ms
+                )
+                seen_falco_joins.add(join_key)
 
         log_result({
             "message": "SOAR_ALB_ACCESS_LOG_PROCESSED",
             "source": "ALB_ACCESS_LOG",
             "source_ip_attribution": "verified_alb_access_log",
             "source_ip_field": "client:port",
-            "candidate_ipv4": str(candidate_ip),
+            "candidate_ipv4": str(client_ip),
+            "target_pod_ip": str(target_ip) if target_ip else None,
+            "falco_target_join": target_join,
             "s3_bucket": bucket,
             "s3_key": key,
             "event_timestamp_ms": event_timestamp_ms,
@@ -332,7 +537,6 @@ def process_alb_log_record(record):
         "dry_run": DRY_RUN,
         "action": "NO_WAF_CHANGE",
     })
-
 
 
 def process_waf_subscription_event(event):
@@ -372,10 +576,16 @@ def process_waf_subscription_event(event):
                 if rule and rule.get("ruleId"):
                     matched_rules.append(rule["ruleId"])
 
+
         # 최상위 Non-terminating 규칙 수집
         for rule in (waf_log.get("nonTerminatingMatchingRules") or []):
             if rule and rule.get("ruleId"):
                 matched_rules.append(rule["ruleId"])
+
+        # BLOCK 이벤트의 최상위 종료 규칙 수집
+        terminating_rule_id = waf_log.get("terminatingRuleId")
+        if action == "BLOCK" and terminating_rule_id:
+            matched_rules.append(terminating_rule_id)
 
         matched_rules = sorted(set(matched_rules))
 
@@ -425,7 +635,11 @@ def process_waf_subscription_event(event):
 
         correlation_status = (
             correlate_event("WAF", parsed_ip, waf_log.get("timestamp"))
-            if block_eligibility == "REQUIRES_CORRELATION"
+            if (
+                parsed_ip is not None
+                and ip_decision == "DRY_RUN_CANDIDATE"
+                and waf_log.get("timestamp") is not None
+            )
             else "NOT_ELIGIBLE"
         )
 

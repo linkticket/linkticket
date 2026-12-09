@@ -9,7 +9,6 @@ data "aws_iam_policy_document" "lambda_assume" {
     }
   }
 }
-
 resource "aws_iam_role" "soar_lambda" {
   name               = "linkticket-dev-soar-lambda-role"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
@@ -19,6 +18,33 @@ data "aws_s3_bucket" "security_evidence" {
   bucket = "linkticket-security-evidence-797260139437"
 }
 
+resource "aws_dynamodb_table" "soar_correlation" {
+  name         = "linkticket-dev-soar-correlation"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "source_ip"
+  range_key    = "event_key"
+
+  attribute {
+    name = "source_ip"
+    type = "S"
+  }
+
+  attribute {
+    name = "event_key"
+    type = "S"
+  }
+
+  ttl {
+    attribute_name = "expires_at"
+    enabled        = true
+  }
+
+  tags = {
+    Name        = "linkticket-dev-soar-correlation"
+    Environment = "dev"
+    Project     = "linkticket"
+  }
+}
 data "aws_iam_policy_document" "lambda_permissions" {
   statement {
     effect = "Allow"
@@ -26,10 +52,12 @@ data "aws_iam_policy_document" "lambda_permissions" {
     actions = [
       "sqs:ReceiveMessage",
       "sqs:DeleteMessage",
+      "dynamodb:PutItem",
+      "dynamodb:Query",
       "sqs:GetQueueAttributes"
     ]
 
-    resources = [aws_sqs_queue.soar_events.arn]
+    resources = [aws_sqs_queue.soar_events.arn,aws_dynamodb_table.soar_correlation.arn]
   }
 
   statement {
@@ -101,6 +129,7 @@ resource "aws_lambda_function" "soar_processor" {
       TRUSTED_IPS    = "112.221.246.164/32"
       ALB_LOG_BUCKET = data.aws_s3_bucket.security_evidence.id
       ALB_LOG_PREFIX = "alb-access-logs/linkticket-dev/AWSLogs/797260139437/elasticloadbalancing/ap-northeast-2/"
+      CORRELATION_TABLE = aws_dynamodb_table.soar_correlation.name
     }
   }
   depends_on = [

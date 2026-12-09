@@ -131,3 +131,91 @@ def test_existing_sqs_falco_event_processing(monkeypatch):
     assert response == {"batchItemFailures": []}
     assert results[0]["message"] == "SOAR_EVENT_PROCESSED"
     assert results[0]["action"] == "NO_WAF_CHANGE"
+class FakeCondition:
+    def __init__(self, parts):
+        self.parts = parts
+
+    def __and__(self, other):
+        return FakeCondition(self.parts + other.parts)
+
+
+class FakeKey:
+    def __init__(self, name):
+        self.name = name
+
+    def eq(self, value):
+        return FakeCondition([("eq", self.name, value)])
+
+    def between(self, start, end):
+        return FakeCondition([("between", self.name, (start, end))])
+
+
+class FakeCorrelationTable:
+    def __init__(self):
+        self.items = []
+
+    def put_item(self, Item):
+        self.items.append(Item)
+
+    def query(self, **kwargs):
+        conditions = kwargs["KeyConditionExpression"].parts
+        source_ip = next(v for op, key, v in conditions if op == "eq")
+        start, end = next(v for op, key, v in conditions if op == "between")
+
+        matched = [
+            item for item in self.items
+            if item["source_ip"] == source_ip
+            and start <= item["event_key"] <= end
+        ]
+        return {"Items": matched}
+
+
+def setup_fake_correlation(monkeypatch):
+    table = FakeCorrelationTable()
+    monkeypatch.setattr(app, "correlation_table", table)
+    monkeypatch.setattr(app, "Key", FakeKey)
+    return table
+
+
+def test_correlation_same_ip_within_five_minutes(monkeypatch):
+    setup_fake_correlation(monkeypatch)
+
+    first = app.correlate_event("ALB", "8.8.8.8", 1000000)
+    second = app.correlate_event("WAF", "8.8.8.8", 1100000)
+
+    assert first == "PENDING_CORRELATION"
+    assert second == "CORRELATED"
+
+
+def test_correlation_outside_five_minutes(monkeypatch):
+    setup_fake_correlation(monkeypatch)
+
+    app.correlate_event("ALB", "8.8.8.8", 1000000)
+    result = app.correlate_event("WAF", "8.8.8.8", 1400001)
+
+    assert result == "PENDING_CORRELATION"
+
+
+def test_correlation_different_ip_not_matched(monkeypatch):
+    setup_fake_correlation(monkeypatch)
+
+    app.correlate_event("ALB", "8.8.8.8", 1000000)
+    result = app.correlate_event("WAF", "1.1.1.1", 1100000)
+
+    assert result == "PENDING_CORRELATION"
+
+
+def test_correlation_missing_timestamp(monkeypatch):
+    setup_fake_correlation(monkeypatch)
+
+    result = app.correlate_event("WAF", "8.8.8.8", None)
+
+    assert result == "MISSING_EVENT_TIMESTAMP"
+
+
+def test_correlation_dynamodb_not_configured(monkeypatch):
+    monkeypatch.setattr(app, "correlation_table", None)
+
+    result = app.correlate_event("WAF", "8.8.8.8", 1000000)
+
+    assert result == "DYNAMODB_NOT_CONFIGURED"

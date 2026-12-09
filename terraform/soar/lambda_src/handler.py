@@ -6,6 +6,9 @@ import boto3
 import gzip
 import base64
 import shlex
+import uuid
+from datetime import datetime, timezone
+from boto3.dynamodb.conditions import Key
 from urllib.parse import unquote_plus
 
 logger = logging.getLogger()
@@ -24,6 +27,14 @@ ALB_LOG_PREFIX = os.environ.get(
 )
 
 s3 = boto3.client("s3")
+
+CORRELATION_TABLE_NAME = os.environ.get("CORRELATION_TABLE")
+correlation_table = (
+    boto3.resource("dynamodb").Table(CORRELATION_TABLE_NAME)
+    if CORRELATION_TABLE_NAME else None
+)
+CORRELATION_WINDOW_MS = 5 * 60 * 1000
+CORRELATION_TTL_SECONDS = 3600
 
 SEVERITY_RANK = {
     "emergency": 0,
@@ -61,6 +72,59 @@ TRUSTED_NETWORKS = load_trusted_networks()
 
 def log_result(data):
     logger.info(json.dumps(data))
+
+
+def correlate_event(source, candidate_ip, timestamp_ms):
+    if correlation_table is None:
+        return "DYNAMODB_NOT_CONFIGURED"
+
+    if timestamp_ms is None:
+        return "MISSING_EVENT_TIMESTAMP"
+
+    timestamp_ms = int(timestamp_ms)
+    event_key = f"{timestamp_ms:013d}#{source}#{uuid.uuid4().hex}"
+
+    correlation_table.put_item(
+        Item={
+            "source_ip": str(candidate_ip),
+            "event_key": event_key,
+            "source": source,
+            "event_timestamp_ms": timestamp_ms,
+            "expires_at": int(datetime.now(timezone.utc).timestamp())
+                          + CORRELATION_TTL_SECONDS
+        }
+    )
+
+    start_key = f"{max(0, timestamp_ms - CORRELATION_WINDOW_MS):013d}#"
+    end_key = f"{timestamp_ms + CORRELATION_WINDOW_MS:013d}#\\uffff"
+
+    query_args = {
+        "KeyConditionExpression": (
+            Key("source_ip").eq(str(candidate_ip))
+            & Key("event_key").between(start_key, end_key)
+        )
+    }
+
+    found_sources = set()
+
+    while True:
+        response = correlation_table.query(**query_args)
+
+        for item in response.get("Items", []):
+            found_sources.add(item.get("source"))
+
+        last_key = response.get("LastEvaluatedKey")
+        if not last_key:
+            break
+
+        query_args["ExclusiveStartKey"] = last_key
+
+    other_source = "ALB" if source == "WAF" else "WAF"
+
+    if other_source in found_sources:
+        return "CORRELATED"
+
+    return "PENDING_CORRELATION"
 
 
 def validate_public_ip(candidate_ip):
@@ -147,6 +211,20 @@ def parse_alb_client_ip(line):
     return None
 
 
+def parse_alb_timestamp_ms(line):
+    try:
+        fields = shlex.split(line)
+        if len(fields) < 2:
+            return None
+
+        timestamp = datetime.fromisoformat(
+            fields[1].replace("Z", "+00:00")
+        )
+        return int(timestamp.timestamp() * 1000)
+    except (ValueError, IndexError):
+        return None
+
+
 def process_alb_log_record(record):
     bucket = record["s3"]["bucket"]["name"]
     key = unquote_plus(record["s3"]["object"]["key"])
@@ -170,6 +248,15 @@ def process_alb_log_record(record):
         if candidate_ip is None:
             continue
 
+        event_timestamp_ms = parse_alb_timestamp_ms(line)
+        ip_decision = validate_public_ip(candidate_ip)
+
+        correlation_status = (
+            correlate_event("ALB", candidate_ip, event_timestamp_ms)
+            if ip_decision == "DRY_RUN_CANDIDATE"
+            else "NOT_ELIGIBLE"
+        )
+
         log_result({
             "message": "SOAR_ALB_ACCESS_LOG_PROCESSED",
             "source": "ALB_ACCESS_LOG",
@@ -178,7 +265,9 @@ def process_alb_log_record(record):
             "candidate_ipv4": str(candidate_ip),
             "s3_bucket": bucket,
             "s3_key": key,
-            "decision": validate_public_ip(candidate_ip),
+            "event_timestamp_ms": event_timestamp_ms,
+            "decision": ip_decision,
+            "correlation_status": correlation_status,
             "dry_run": DRY_RUN,
             "action": "NO_WAF_CHANGE",
         })
@@ -283,6 +372,12 @@ def process_waf_subscription_event(event):
         else:
             block_eligibility = "REQUIRES_CORRELATION"
 
+        correlation_status = (
+            correlate_event("WAF", parsed_ip, waf_log.get("timestamp"))
+            if block_eligibility == "REQUIRES_CORRELATION"
+            else "NOT_ELIGIBLE"
+        )
+
         log_result({
             "message": "SOAR_WAF_LOG_PROCESSED",
             "source": "WAF_CLOUDWATCH_LOG",
@@ -294,6 +389,7 @@ def process_waf_subscription_event(event):
             "candidate_ipv4": str(parsed_ip) if parsed_ip else None,
             "ip_validation": ip_decision,
             "block_eligibility": block_eligibility,
+            "correlation_status": correlation_status,
             "http_method": request.get("httpMethod"),
             "uri": request.get("uri"),
             "decision": decision,

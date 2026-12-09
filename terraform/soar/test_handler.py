@@ -1,0 +1,133 @@
+﻿import os
+import sys
+import json
+import gzip
+import base64
+from pathlib import Path
+
+os.environ["AWS_EC2_METADATA_DISABLED"] = "true"
+os.environ["AWS_DEFAULT_REGION"] = "ap-northeast-2"
+os.environ["AWS_ACCESS_KEY_ID"] = "testing"
+os.environ["AWS_SECRET_ACCESS_KEY"] = "testing"
+os.environ["TRUSTED_IPS"] = "112.221.246.164/32"
+os.environ["DRY_RUN"] = "true"
+
+sys.path.insert(0, str(Path(__file__).parent / "lambda_src"))
+import handler as app
+
+
+def make_waf_event(waf_log):
+    payload = {
+        "messageType": "DATA_MESSAGE",
+        "logEvents": [
+            {"message": json.dumps(waf_log)}
+        ]
+    }
+    compressed = gzip.compress(json.dumps(payload).encode("utf-8"))
+    return {
+        "awslogs": {
+            "data": base64.b64encode(compressed).decode("utf-8")
+        }
+    }
+
+
+def run_waf_test(monkeypatch, waf_log):
+    results = []
+    monkeypatch.setattr(app, "log_result", lambda data: results.append(data))
+    app.process_waf_subscription_event(make_waf_event(waf_log))
+    return results[0]
+
+
+def test_waf_test_header_excluded(monkeypatch):
+    result = run_waf_test(monkeypatch, {
+        "action": "BLOCK",
+        "terminatingRuleId": "BlockWafTestHeader",
+        "httpRequest": {
+            "clientIp": "8.8.8.8",
+            "httpMethod": "GET",
+            "uri": "/"
+        }
+    })
+    assert result["block_eligibility"] == "EXCLUDED_TEST_RULE"
+    assert result["action_taken"] == "NO_WAF_CHANGE"
+    assert result["dry_run"] is True
+
+
+def test_trusted_ip_rejected(monkeypatch):
+    result = run_waf_test(monkeypatch, {
+        "action": "COUNT",
+        "ruleGroupList": [{
+            "nonTerminatingMatchingRules": [
+                {"ruleId": "TestManagedRule"}
+            ]
+        }],
+        "httpRequest": {
+            "clientIp": "112.221.246.164",
+            "httpMethod": "GET",
+            "uri": "/"
+        }
+    })
+    assert result["ip_validation"] == "REJECTED_TRUSTED_IP"
+    assert result["block_eligibility"] == "REJECTED_TRUSTED_IP"
+    assert result["action_taken"] == "NO_WAF_CHANGE"
+
+
+def test_private_ip_rejected(monkeypatch):
+    result = run_waf_test(monkeypatch, {
+        "action": "COUNT",
+        "httpRequest": {
+            "clientIp": "10.0.0.10",
+            "httpMethod": "GET",
+            "uri": "/"
+        }
+    })
+    assert result["ip_validation"] == "REJECTED_NON_PUBLIC_IP"
+    assert result["block_eligibility"] == "REJECTED_NON_PUBLIC_IP"
+
+
+def test_waf_match_requires_correlation(monkeypatch):
+    result = run_waf_test(monkeypatch, {
+        "action": "COUNT",
+        "ruleGroupList": [
+            {
+                "nonTerminatingMatchingRules": [
+                    {"ruleId": "SuspiciousRule"}
+                ]
+            }
+        ],
+        "labels": [{"name": "test:label"}],
+        "httpRequest": {
+            "clientIp": "8.8.8.8",
+            "httpMethod": "GET",
+            "uri": "/test"
+        }
+    })
+
+    assert result["ip_validation"] == "DRY_RUN_CANDIDATE"
+    assert result["block_eligibility"] == "REQUIRES_CORRELATION"
+    assert "SuspiciousRule" in result["matched_rules"]
+    assert "test:label" in result["labels"]
+
+
+def test_existing_sqs_falco_event_processing(monkeypatch):
+    results = []
+    monkeypatch.setattr(app, "log_result", lambda data: results.append(data))
+
+    event = {
+        "Records": [{
+            "messageId": "falco-test-001",
+            "body": json.dumps({
+                "priority": "warning",
+                "rule": "Terminal shell in container",
+                "output_fields": {
+                    "source_ip": "8.8.8.8"
+                }
+            })
+        }]
+    }
+
+    response = app.handler(event, None)
+
+    assert response == {"batchItemFailures": []}
+    assert results[0]["message"] == "SOAR_EVENT_PROCESSED"
+    assert results[0]["action"] == "NO_WAF_CHANGE"

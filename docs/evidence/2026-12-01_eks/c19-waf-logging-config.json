@@ -1,0 +1,39 @@
+﻿{
+    "LoggingConfiguration": {
+        "ResourceArn": "arn:aws:wafv2:ap-northeast-2:797260139437:regional/webacl/linkticket-dev-waf/49cdf403-c15e-4f83-9d77-a0bd8df64aac",
+        "LogDestinationConfigs": [
+            "arn:aws:logs:ap-northeast-2:797260139437:log-group:aws-waf-logs-linkticket-dev"
+        ],
+        "RedactedFields": [
+            {
+                "SingleHeader": {
+                    "Name": "authorization"
+                }
+            },
+            {
+                "SingleHeader": {
+                    "Name": "cookie"
+                }
+            }
+        ],
+        "ManagedByFirewallManager": false,
+        "LoggingFilter": {
+            "Filters": [
+                {
+                    "Behavior": "KEEP",
+                    "Requirement": "MEETS_ALL",
+                    "Conditions": [
+                        {
+                            "ActionCondition": {
+                                "Action": "BLOCK"
+                            }
+                        }
+                    ]
+                }
+            ],
+            "DefaultBehavior": "DROP"
+        },
+        "LogType": "WAF_LOGS",
+        "LogScope": "CUSTOMER"
+    }
+}

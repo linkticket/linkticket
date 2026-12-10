@@ -1,0 +1,10 @@
+﻿{
+    "Label": "BlockedRequests",
+    "Datapoints": [
+        {
+            "Timestamp": "2026-12-01T11:46:00+09:00",
+            "Sum": 1.0,
+            "Unit": "None"
+        }
+    ]
+}

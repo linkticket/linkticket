@@ -1,0 +1,4 @@
+﻿{
+    "Name": "linkticket-dev-waf",
+    "ARN": "arn:aws:wafv2:ap-northeast-2:797260139437:regional/webacl/linkticket-dev-waf/49cdf403-c15e-4f83-9d77-a0bd8df64aac"
+}

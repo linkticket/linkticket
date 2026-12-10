@@ -1,0 +1,33 @@
+﻿{
+    "Name": "linkticket-dev-waf",
+    "ARN": "arn:aws:wafv2:ap-northeast-2:797260139437:regional/webacl/linkticket-dev-waf/49cdf403-c15e-4f83-9d77-a0bd8df64aac",
+    "DefaultAction": {
+        "Allow": {}
+    },
+    "Rules": [
+        {
+            "Name": "BlockWafTestHeader",
+            "Priority": 0,
+            "Action": {
+                "Block": {}
+            },
+            "OverrideAction": null
+        },
+        {
+            "Name": "AWSManagedRulesCommonRuleSet",
+            "Priority": 10,
+            "Action": null,
+            "OverrideAction": {
+                "Count": {}
+            }
+        },
+        {
+            "Name": "AWSManagedRulesKnownBadInputsRuleSet",
+            "Priority": 20,
+            "Action": null,
+            "OverrideAction": {
+                "Count": {}
+            }
+        }
+    ]
+}

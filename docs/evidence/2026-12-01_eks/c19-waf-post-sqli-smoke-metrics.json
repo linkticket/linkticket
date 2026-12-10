@@ -1,0 +1,47 @@
+[
+    {
+        "RuleMetric":  "linkticket-waf-common",
+        "StartUTC":  "2026-12-01T04:29:00Z",
+        "EndUTC":  "2026-12-01T04:36:00Z",
+        "Datapoints":  [
+
+                       ],
+        "Interpretation":  "No datapoints returned does not confirm zero matches"
+    },
+    {
+        "RuleMetric":  "linkticket-waf-bad-inputs",
+        "StartUTC":  "2026-12-01T04:29:00Z",
+        "EndUTC":  "2026-12-01T04:36:00Z",
+        "Datapoints":  [
+
+                       ],
+        "Interpretation":  "No datapoints returned does not confirm zero matches"
+    },
+    {
+        "RuleMetric":  "linkticket-waf-rate-count",
+        "StartUTC":  "2026-12-01T04:29:00Z",
+        "EndUTC":  "2026-12-01T04:36:00Z",
+        "Datapoints":  [
+
+                       ],
+        "Interpretation":  "No datapoints returned does not confirm zero matches"
+    },
+    {
+        "RuleMetric":  "linkticket-waf-sqli-count",
+        "StartUTC":  "2026-12-01T04:29:00Z",
+        "EndUTC":  "2026-12-01T04:36:00Z",
+        "Datapoints":  [
+
+                       ],
+        "Interpretation":  "No datapoints returned does not confirm zero matches"
+    },
+    {
+        "RuleMetric":  "ALL",
+        "StartUTC":  "2026-12-01T04:29:00Z",
+        "EndUTC":  "2026-12-01T04:36:00Z",
+        "Datapoints":  [
+
+                       ],
+        "Interpretation":  "No datapoints returned does not confirm zero matches"
+    }
+]

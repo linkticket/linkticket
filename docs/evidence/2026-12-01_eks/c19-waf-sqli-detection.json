@@ -1,0 +1,26 @@
+{
+    "PopulationSize": 3,
+    "Samples": [
+        {
+            "Time": "2026-12-01T13:27:30.080000+09:00",
+            "Action": "COUNT",
+            "Method": "GET",
+            "URI": "/?c19_sqli_test=%27%20OR%20%271%27%3D%271",
+            "Rule": "AWS#AWSManagedRulesSQLiRuleSet#SQLi_QUERYARGUMENTS"
+        },
+        {
+            "Time": "2026-12-01T13:27:28.005000+09:00",
+            "Action": "COUNT",
+            "Method": "GET",
+            "URI": "/?c19_sqli_test=%27%20OR%20%271%27%3D%271",
+            "Rule": "AWS#AWSManagedRulesSQLiRuleSet#SQLi_QUERYARGUMENTS"
+        },
+        {
+            "Time": "2026-12-01T13:27:25.943000+09:00",
+            "Action": "COUNT",
+            "Method": "GET",
+            "URI": "/?c19_sqli_test=%27%20OR%20%271%27%3D%271",
+            "Rule": "AWS#AWSManagedRulesSQLiRuleSet#SQLi_QUERYARGUMENTS"
+        }
+    ]
+}

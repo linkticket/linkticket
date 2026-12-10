@@ -1,0 +1,17 @@
+crds:
+  install: true
+
+server:
+  service:
+    type: ClusterIP
+
+configs:
+  cm:
+    accounts.sunwoong: login
+
+  rbac:
+    policy.default: ""
+    policy.csv: |
+      p, role:sunwoong-readonly, applications, get, linkticket/linkticket-dev, allow
+      p, role:sunwoong-readonly, logs, get, linkticket/linkticket-dev, allow
+      g, sunwoong, role:sunwoong-readonly

@@ -57,7 +57,7 @@ data "aws_iam_policy_document" "lambda_permissions" {
       "sqs:GetQueueAttributes"
     ]
 
-    resources = [aws_sqs_queue.soar_events.arn,aws_dynamodb_table.soar_correlation.arn]
+    resources = [aws_sqs_queue.soar_events.arn, aws_dynamodb_table.soar_correlation.arn]
   }
 
   statement {
@@ -125,11 +125,15 @@ resource "aws_lambda_function" "soar_processor" {
 
   environment {
     variables = {
-      DRY_RUN        = "true"
-      TRUSTED_IPS    = "112.221.246.164/32"
-      ALB_LOG_BUCKET = data.aws_s3_bucket.security_evidence.id
-      ALB_LOG_PREFIX = "alb-access-logs/linkticket-dev/AWSLogs/797260139437/elasticloadbalancing/ap-northeast-2/"
-      CORRELATION_TABLE = aws_dynamodb_table.soar_correlation.name
+      DRY_RUN            = "true"
+      TRUSTED_IPS        = "112.221.246.164/32"
+      ALB_LOG_BUCKET     = data.aws_s3_bucket.security_evidence.id
+      ALB_LOG_PREFIX     = "alb-access-logs/linkticket-dev/AWSLogs/797260139437/elasticloadbalancing/ap-northeast-2/"
+      CORRELATION_TABLE  = aws_dynamodb_table.soar_correlation.name
+      WAF_IP_SET_NAME    = aws_wafv2_ip_set.soar_blocklist.name
+      WAF_IP_SET_ID      = aws_wafv2_ip_set.soar_blocklist.id
+      WAF_IP_SET_SCOPE   = "REGIONAL"
+      AUTO_BLOCK_ENABLED = "false"
     }
   }
   depends_on = [
@@ -193,6 +197,10 @@ resource "aws_wafv2_ip_set" "soar_blocklist" {
   scope              = "REGIONAL"
   ip_address_version = "IPV4"
   addresses          = []
+
+  lifecycle {
+    ignore_changes = [addresses]
+  }
 
   tags = {
     Name = "linkticket-dev-soar-blocklist"

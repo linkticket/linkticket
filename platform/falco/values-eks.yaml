@@ -1,4 +1,4 @@
-controller:
+﻿controller:
   kind: daemonset
 
 driver:
@@ -25,7 +25,7 @@ metrics:
   enabled: true
 
 serviceMonitor:
-  create: true
+  create: false
   labels:
     release: kube-prometheus-stack
   interval: 15s
@@ -33,10 +33,21 @@ serviceMonitor:
   endpointPort: metrics
 
 falcosidekick:
-   enabled: true
-   config:
+  enabled: true
+  config:
+    existingSecret: falco-falcosidekick-slack
     talon:
       address: http://falco-talon:2803
+      minimumpriority: notice
+    slack:
+      minimumpriority: warning
+    aws:
+      useirsa: true
+      rolearn: "arn:aws:iam::797260139437:role/linkticket-dev-falcosidekick-role"
+      region: "ap-northeast-2"
+      sqs:
+        url: "https://sqs.ap-northeast-2.amazonaws.com/797260139437/linkticket-dev-soar-events"
+        minimumpriority: "warning"
 
 customRules:
   linkticket-runtime.yaml: |-
@@ -86,7 +97,7 @@ customRules:
       output: >
         Network utility executed inside container
         (user=%user.name command=%proc.cmdline namespace=%k8s.ns.name pod=%k8s.pod.name pod_uid=%k8s.pod.uid container=%container.name container_id=%container.id)
-      priority: WARNING
+      priority: NOTICE
       tags: [container, network, linkticket]
 
     - rule: LinkTicket Inbound Connection Accepted
@@ -107,7 +118,7 @@ customRules:
         process=%proc.name
         namespace=%k8s.ns.name pod=%k8s.pod.name
         container=%container.name container_ip=%container.ip)
-      priority: WARNING
+      priority: NOTICE
       tags: [container, network, linkticket, soar]
 
 responseActions:
@@ -200,3 +211,4 @@ tolerations:
     operator: Equal
     value: monitoring
     effect: NoSchedule
+

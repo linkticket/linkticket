@@ -29,14 +29,14 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "Cluster Node Count",
+                       "title":  "클러스터 노드 수",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "Nodes",
+                                           "legendFormat":  "노드",
                                            "expr":  "sum(karpenter_cluster_state_node_count)",
                                            "refId":  "A"
                                        }
@@ -73,14 +73,14 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "NodePool Node Usage",
+                       "title":  "노드풀 노드 사용량",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "{{nodepool}}",
+                                           "legendFormat":  "노드풀: {{nodepool}}",
                                            "expr":  "sum by (nodepool) (karpenter_nodepools_usage{resource_type=\"nodes\"})",
                                            "refId":  "A"
                                        }
@@ -117,14 +117,14 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "NodePool CPU Usage",
+                       "title":  "노드풀 CPU 사용량",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "{{nodepool}}",
+                                           "legendFormat":  "노드풀: {{nodepool}}",
                                            "expr":  "sum by (nodepool) (karpenter_nodepools_usage{resource_type=\"cpu\"})",
                                            "refId":  "A"
                                        }
@@ -161,14 +161,14 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "NodePool Memory Usage",
+                       "title":  "노드풀 메모리 사용량",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "{{nodepool}}",
+                                           "legendFormat":  "노드풀: {{nodepool}}",
                                            "expr":  "sum by (nodepool) (karpenter_nodepools_usage{resource_type=\"memory\"})",
                                            "refId":  "A"
                                        }
@@ -205,14 +205,14 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "NodeClaim Created (1h)",
+                       "title":  "최근 1시간 NodeClaim 생성 수",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "{{nodepool}} - {{reason}}",
+                                           "legendFormat":  "노드풀: {{nodepool}} - 사유: {{reason}}",
                                            "expr":  "sum by (nodepool, reason) (increase(karpenter_nodeclaims_created_total[1h]))",
                                            "refId":  "A"
                                        }
@@ -249,15 +249,15 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "NodeClaim Terminated (1h)",
+                       "title":  "관리 대상 노드 가동 시간",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "{{capacity_type}}",
-                                           "expr":  "sum by (capacity_type) (increase(karpenter_nodeclaims_terminated_total[1h]))",
+                                           "legendFormat":  "노드: {{node_name}}",
+                                           "expr":  "karpenter_nodes_current_lifetime_seconds{managed=\"true\"}",
                                            "refId":  "A"
                                        }
                                    ],
@@ -293,15 +293,15 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "NodeClaim Disrupted (1h)",
+                       "title":  "노드풀 허용 중단 수",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "{{nodepool}}",
-                                           "expr":  "sum by (nodepool) (increase(karpenter_nodeclaims_disrupted_total[1h]))",
+                                           "legendFormat":  "노드풀: {{nodepool}}",
+                                           "expr":  "sum by (nodepool) (karpenter_nodepools_allowed_disruptions)",
                                            "refId":  "A"
                                        }
                                    ],
@@ -337,14 +337,14 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "Cluster Utilization",
+                       "title":  "클러스터 자원 사용률",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "{{resource_type}}",
+                                           "legendFormat":  "자원 유형: {{resource_type}}",
                                            "expr":  "karpenter_cluster_utilization_percent",
                                            "refId":  "A"
                                        }
@@ -381,14 +381,14 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "Scheduler Queue Depth",
+                       "title":  "스케줄러 대기열",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "{{controller}}",
+                                           "legendFormat":  "컨트롤러: {{controller}}",
                                            "expr":  "sum by (controller) (karpenter_scheduler_queue_depth)",
                                            "refId":  "A"
                                        }
@@ -425,21 +425,21 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "Nodes Created / Terminated (1h)",
+                       "title":  "최근 1시간 노드 생성 및 종료 수",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "Created",
+                                           "legendFormat":  "생성",
                                            "expr":  "sum(increase(karpenter_nodes_created_total[1h]))",
                                            "refId":  "A"
                                        },
                                        {
                                            "refId":  "B",
                                            "expr":  "sum(increase(karpenter_nodes_terminated_total[1h]))",
-                                           "legendFormat":  "Terminated",
+                                           "legendFormat":  "종료",
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
@@ -461,6 +461,6 @@
                ],
     "timezone":  "browser",
     "refresh":  "30s",
-    "title":  "LINKTICKET Karpenter Monitoring",
+    "title":  "LINKTICKET 카펜터 모니터링",
     "uid":  "karpenter-monitoring"
 }

@@ -389,3 +389,104 @@ def test_waf_block_keeps_existing_eligibility(monkeypatch):
     assert result["action_taken"] == "NO_WAF_CHANGE"
     assert len(table.items) == 1
     assert table.items[0]["source"] == "WAF"
+
+
+class FakeWAFIPSetClient:
+    def __init__(self, addresses=None):
+        self.addresses = list(addresses or [])
+        self.update_calls = []
+
+    def get_ip_set(self, **kwargs):
+        return {"IPSet": {"Addresses": list(self.addresses)}, "LockToken": "fake-lock-token"}
+
+    def update_ip_set(self, **kwargs):
+        self.update_calls.append(kwargs)
+        self.addresses = list(kwargs["Addresses"])
+        return {}
+
+
+def configure_fake_waf(monkeypatch, addresses=None):
+    fake = FakeWAFIPSetClient(addresses)
+    monkeypatch.setattr(app, "wafv2", fake)
+    monkeypatch.setattr(app, "WAF_IP_SET_NAME", "test-soar-blocklist")
+    monkeypatch.setattr(app, "WAF_IP_SET_ID", "test-ip-set-id")
+    monkeypatch.setattr(app, "WAF_IP_SET_SCOPE", "REGIONAL")
+    return fake
+
+
+def test_three_source_final_falco_arrival_requests_waf_block(monkeypatch):
+    setup_fake_correlation(monkeypatch)
+    fake = configure_fake_waf(monkeypatch)
+    monkeypatch.setattr(app, "DRY_RUN", False)
+    monkeypatch.setattr(app, "AUTO_BLOCK_ENABLED", True)
+    timestamp = 1796794166272
+
+    assert app.correlate_event("WAF", "8.8.8.8", timestamp, block_candidate=True) == "PENDING_CORRELATION"
+    assert app.correlate_event("ALB", "8.8.8.8", timestamp + 100) == "CORRELATED"
+    assert app.correlate_event("FALCO", "8.8.8.8", timestamp + 200) == "CORRELATED_3_SOURCE"
+    assert fake.addresses == ["8.8.8.8/32"]
+    assert len(fake.update_calls) == 1
+
+
+def test_three_source_dry_run_does_not_update_waf(monkeypatch):
+    setup_fake_correlation(monkeypatch)
+    fake = configure_fake_waf(monkeypatch)
+    monkeypatch.setattr(app, "DRY_RUN", True)
+    monkeypatch.setattr(app, "AUTO_BLOCK_ENABLED", True)
+    timestamp = 1796794166272
+
+    app.correlate_event("WAF", "8.8.8.8", timestamp, block_candidate=True)
+    app.correlate_event("ALB", "8.8.8.8", timestamp + 100)
+    assert app.correlate_event("FALCO", "8.8.8.8", timestamp + 200) == "CORRELATED_3_SOURCE"
+    assert fake.addresses == []
+    assert fake.update_calls == []
+
+
+def test_three_sources_without_eligible_waf_evidence_do_not_block(monkeypatch):
+    setup_fake_correlation(monkeypatch)
+    fake = configure_fake_waf(monkeypatch)
+    monkeypatch.setattr(app, "DRY_RUN", False)
+    monkeypatch.setattr(app, "AUTO_BLOCK_ENABLED", True)
+    timestamp = 1796794166272
+
+    app.correlate_event("WAF", "8.8.8.8", timestamp, block_candidate=False)
+    app.correlate_event("ALB", "8.8.8.8", timestamp + 100)
+    assert app.correlate_event("FALCO", "8.8.8.8", timestamp + 200) == "CORRELATED_3_SOURCE"
+    assert fake.update_calls == []
+
+
+def test_auto_block_disabled_prevents_waf_update(monkeypatch):
+    fake = configure_fake_waf(monkeypatch)
+    monkeypatch.setattr(app, "DRY_RUN", False)
+    monkeypatch.setattr(app, "AUTO_BLOCK_ENABLED", False)
+    assert app.change_waf_ip_set("8.8.8.8", "ADD") == "AUTO_BLOCK_DISABLED"
+    assert fake.update_calls == []
+
+
+def test_waf_ip_set_rejects_trusted_ip(monkeypatch):
+    fake = configure_fake_waf(monkeypatch)
+    monkeypatch.setattr(app, "DRY_RUN", False)
+    assert app.change_waf_ip_set("112.221.246.164", "ADD") == "REJECTED_TRUSTED_IP"
+    assert fake.update_calls == []
+
+
+def test_waf_ip_set_remove_supports_rollback(monkeypatch):
+    fake = configure_fake_waf(monkeypatch, ["8.8.8.8/32"])
+    monkeypatch.setattr(app, "DRY_RUN", False)
+    monkeypatch.setattr(app, "AUTO_BLOCK_ENABLED", True)
+    assert app.change_waf_ip_set("8.8.8.8", "REMOVE") == "REMOVED"
+    assert fake.addresses == []
+    assert len(fake.update_calls) == 1
+
+def test_auto_block_only_ips_rejects_other_candidates(monkeypatch):
+    monkeypatch.setattr(app, "AUTO_BLOCK_ENABLED", True)
+    monkeypatch.setattr(app, "DRY_RUN", False)
+    monkeypatch.setattr(app, "AUTO_BLOCK_ONLY_IPS", {"52.78.120.111"})
+    assert app.change_waf_ip_set("8.8.8.8", "ADD") == "REJECTED_NOT_IN_AUTO_BLOCK_ONLY_IPS"
+
+
+def test_auto_block_only_ips_allows_test_ip_in_dry_run(monkeypatch):
+    monkeypatch.setattr(app, "AUTO_BLOCK_ENABLED", True)
+    monkeypatch.setattr(app, "DRY_RUN", True)
+    monkeypatch.setattr(app, "AUTO_BLOCK_ONLY_IPS", {"52.78.120.111"})
+    assert app.change_waf_ip_set("52.78.120.111", "ADD") == "DRY_RUN_WOULD_ADD"

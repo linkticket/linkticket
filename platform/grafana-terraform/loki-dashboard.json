@@ -28,7 +28,7 @@
                                            "refId":  "A"
                                        }
                                    ],
-                       "title":  "LinkTicket 전체 애플리케이션 로그",
+                       "title":  "LINKTICKET 전체 애플리케이션 로그",
                        "type":  "logs"
                    },
                    {
@@ -46,7 +46,7 @@
                        "targets":  [
                                        {
                                            "expr":  "sum(count_over_time({namespace=\"linkticket\", container=\"app\"} |~ \"(?i)(error|exception|failed)\" [5m]))",
-                                           "legendFormat":  "Error logs",
+                                           "legendFormat":  "오류 로그",
                                            "queryType":  "range",
                                            "refId":  "A"
                                        }
@@ -69,13 +69,13 @@
                        "targets":  [
                                        {
                                            "expr":  "sum(count_over_time({namespace=\"linkticket\", container=\"app\"} |~ \" 4[0-9][0-9] \" [5m]))",
-                                           "legendFormat":  "HTTP 4xx",
+                                           "legendFormat":  "HTTP 4xx 오류",
                                            "queryType":  "range",
                                            "refId":  "A"
                                        },
                                        {
                                            "expr":  "sum(count_over_time({namespace=\"linkticket\", container=\"app\"} |~ \" 5[0-9][0-9] \" [5m]))",
-                                           "legendFormat":  "HTTP 5xx",
+                                           "legendFormat":  "HTTP 5xx 오류",
                                            "queryType":  "range",
                                            "refId":  "B"
                                        }
@@ -98,12 +98,12 @@
                        "targets":  [
                                        {
                                            "expr":  "sum by (pod) (count_over_time({namespace=\"linkticket\", container=\"app\"} [5m]))",
-                                           "legendFormat":  "{{pod}}",
+                                           "legendFormat":  "파드: {{pod}}",
                                            "queryType":  "instant",
                                            "refId":  "A"
                                        }
                                    ],
-                       "title":  "Pod별 로그 발생량",
+                       "title":  "파드별 로그 발생량",
                        "type":  "barchart",
                        "options":  {
                                        "stacking":  {
@@ -132,7 +132,7 @@
                  "to":  "now"
              },
     "timezone":  "browser",
-    "title":  "LINKTICKET - 로그 모니터링",
+    "title":  "LINKTICKET 로그 모니터링",
     "uid":  "linkticket-loki-logs",
     "version":  3
 }

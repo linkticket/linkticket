@@ -1,0 +1,6 @@
+﻿aws_region  = "ap-northeast-2"
+aws_profile = "linkticket-d"
+cluster_name = "linkticket-dev-eks"
+
+# The branch must exist on the remote Git repository before ArgoCD can sync it.
+target_revision = "feature/subin-platform-sync"

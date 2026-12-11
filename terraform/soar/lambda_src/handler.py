@@ -27,6 +27,12 @@ ALB_LOG_PREFIX = os.environ.get(
 )
 
 s3 = boto3.client("s3")
+wafv2 = boto3.client("wafv2", region_name=os.environ.get("AWS_REGION", "ap-northeast-2"))
+WAF_IP_SET_NAME = os.environ.get("WAF_IP_SET_NAME")
+WAF_IP_SET_ID = os.environ.get("WAF_IP_SET_ID")
+WAF_IP_SET_SCOPE = os.environ.get("WAF_IP_SET_SCOPE", "REGIONAL")
+AUTO_BLOCK_ENABLED = os.environ.get("AUTO_BLOCK_ENABLED", "false").lower() == "true"
+AUTO_BLOCK_ONLY_IPS = {v.strip() for v in os.environ.get("AUTO_BLOCK_ONLY_IPS", "").split(",") if v.strip()}
 
 CORRELATION_TABLE_NAME = os.environ.get("CORRELATION_TABLE")
 correlation_table = (
@@ -78,30 +84,100 @@ def log_result(data):
     logger.info(json.dumps(data))
 
 
-def correlate_event(source, candidate_ip, timestamp_ms):
+def change_waf_ip_set(candidate_ip, operation="ADD"):
+    """Add/remove a single eligible public IPv4 /32 in the SOAR IP set."""
+    operation = str(operation).upper()
+    if operation not in {"ADD", "REMOVE"}:
+        return "INVALID_WAF_IP_SET_OPERATION"
+
+    try:
+        parsed_ip = ipaddress.ip_address(str(candidate_ip))
+    except ValueError:
+        return "REJECTED_INVALID_IP"
+    if not isinstance(parsed_ip, ipaddress.IPv4Address):
+        return "REJECTED_INVALID_IP"
+
+    eligibility = validate_public_ip(parsed_ip)
+    if eligibility != "DRY_RUN_CANDIDATE":
+        return eligibility
+
+    cidr = f"{parsed_ip}/32"
+    if operation == "ADD" and AUTO_BLOCK_ONLY_IPS and str(parsed_ip) not in AUTO_BLOCK_ONLY_IPS:
+        return "REJECTED_NOT_IN_AUTO_BLOCK_ONLY_IPS"
+    if operation == "ADD" and not AUTO_BLOCK_ENABLED:
+        return "AUTO_BLOCK_DISABLED"
+    if DRY_RUN:
+        return f"DRY_RUN_WOULD_{operation}"
+    if not WAF_IP_SET_NAME or not WAF_IP_SET_ID:
+        return "WAF_IP_SET_NOT_CONFIGURED"
+
+    try:
+        current = wafv2.get_ip_set(
+            Name=WAF_IP_SET_NAME,
+            Scope=WAF_IP_SET_SCOPE,
+            Id=WAF_IP_SET_ID,
+        )
+        ip_set = current.get("IPSet", {})
+        addresses = set(ip_set.get("Addresses", []))
+
+        if operation == "ADD":
+            if cidr in addresses:
+                return "ALREADY_PRESENT"
+            if len(addresses) >= 10000:
+                return "IP_SET_CAPACITY_REACHED"
+            addresses.add(cidr)
+        else:
+            if cidr not in addresses:
+                return "ALREADY_ABSENT"
+            addresses.remove(cidr)
+
+        wafv2.update_ip_set(
+            Name=WAF_IP_SET_NAME,
+            Scope=WAF_IP_SET_SCOPE,
+            Id=WAF_IP_SET_ID,
+            Addresses=sorted(addresses),
+            LockToken=current["LockToken"],
+        )
+        return "ADDED" if operation == "ADD" else "REMOVED"
+    except Exception as exc:
+        logger.exception("SOAR WAF IP set update failed")
+        return f"WAF_UPDATE_FAILED:{type(exc).__name__}"
+
+
+def enforce_correlated_ip_block(candidate_ip):
+    """Enforce only when a persisted, eligible WAF signal joins all 3 sources."""
+    action = change_waf_ip_set(candidate_ip, "ADD")
+    log_result({
+        "message": "SOAR_AUTO_BLOCK_ACTION",
+        "candidate_ipv4": str(candidate_ip),
+        "correlation_status": "CORRELATED_3_SOURCE",
+        "dry_run": DRY_RUN,
+        "action_taken": action,
+    })
+    return action
+
+
+def correlate_event(source, candidate_ip, timestamp_ms, block_candidate=False):
     if correlation_table is None:
         return "DYNAMODB_NOT_CONFIGURED"
-
     if timestamp_ms is None:
         return "MISSING_EVENT_TIMESTAMP"
 
     timestamp_ms = int(timestamp_ms)
     event_key = f"{timestamp_ms:013d}#{source}#{uuid.uuid4().hex}"
-
     correlation_table.put_item(
         Item={
             "source_ip": str(candidate_ip),
             "event_key": event_key,
             "source": source,
             "event_timestamp_ms": timestamp_ms,
-            "expires_at": int(datetime.now(timezone.utc).timestamp())
-                          + CORRELATION_TTL_SECONDS
+            "block_candidate": bool(block_candidate) if source == "WAF" else False,
+            "expires_at": int(datetime.now(timezone.utc).timestamp()) + CORRELATION_TTL_SECONDS,
         }
     )
 
     start_key = f"{max(0, timestamp_ms - CORRELATION_WINDOW_MS):013d}#"
     end_key = f"{timestamp_ms + CORRELATION_WINDOW_MS:013d}#\uffff"
-
     query_args = {
         "KeyConditionExpression": (
             Key("source_ip").eq(str(candidate_ip))
@@ -109,29 +185,28 @@ def correlate_event(source, candidate_ip, timestamp_ms):
         )
     }
 
-    found_sources = set()
-
+    found_items = []
     while True:
         response = correlation_table.query(**query_args)
-
-        for item in response.get("Items", []):
-            found_sources.add(item.get("source"))
-
+        found_items.extend(response.get("Items", []))
         last_key = response.get("LastEvaluatedKey")
         if not last_key:
             break
-
         query_args["ExclusiveStartKey"] = last_key
 
+    found_sources = {item.get("source") for item in found_items}
     if {"WAF", "ALB", "FALCO"}.issubset(found_sources):
+        has_eligible_waf_evidence = any(
+            item.get("source") == "WAF" and item.get("block_candidate") is True
+            for item in found_items
+        )
+        if has_eligible_waf_evidence:
+            enforce_correlated_ip_block(candidate_ip)
         return "CORRELATED_3_SOURCE"
-
     if {"WAF", "ALB"}.issubset(found_sources):
         return "CORRELATED"
-
     if len(found_sources) >= 2:
         return "PARTIAL_CORRELATION"
-
     return "PENDING_CORRELATION"
 
 
@@ -634,7 +709,12 @@ def process_waf_subscription_event(event):
             block_eligibility = "REQUIRES_CORRELATION"
 
         correlation_status = (
-            correlate_event("WAF", parsed_ip, waf_log.get("timestamp"))
+            correlate_event(
+                "WAF",
+                parsed_ip,
+                waf_log.get("timestamp"),
+                block_candidate=(block_eligibility == "REQUIRES_CORRELATION"),
+            )
             if (
                 parsed_ip is not None
                 and ip_decision == "DRY_RUN_CANDIDATE"

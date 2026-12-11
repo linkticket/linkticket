@@ -1,6 +1,6 @@
 {
     "uid":  "linkticket-app",
-    "title":  "LINKTICKET Application Monitoring",
+    "title":  "LINKTICKET 애플리케이션 모니터링",
     "tags":  [
                  "linkticket",
                  "eks",
@@ -16,7 +16,7 @@
     "panels":  [
                    {
                        "id":  1,
-                       "title":  "HTTP Request Rate - Main / Booking",
+                       "title":  "서비스별 HTTP 요청 처리량",
                        "type":  "timeseries",
                        "datasource":  {
                                           "type":  "prometheus",
@@ -31,14 +31,14 @@
                        "targets":  [
                                        {
                                            "expr":  "sum by (app) (rate(django_http_requests_total_by_method_total{namespace=\"linkticket\"}[5m]))",
-                                           "legendFormat":  "{{app}}",
+                                           "legendFormat":  "서비스: {{app}}",
                                            "refId":  "A"
                                        }
                                    ]
                    },
                    {
                        "id":  2,
-                       "title":  "HTTP Request Latency P95 - Main / Booking",
+                       "title":  "서비스별 HTTP 요청 지연시간(P95)",
                        "type":  "timeseries",
                        "datasource":  {
                                           "type":  "prometheus",
@@ -53,7 +53,7 @@
                        "targets":  [
                                        {
                                            "expr":  "histogram_quantile(0.95, sum by (le, app) (rate(django_http_requests_latency_including_middlewares_seconds_bucket{namespace=\"linkticket\"}[5m])))",
-                                           "legendFormat":  "{{app}}",
+                                           "legendFormat":  "서비스: {{app}}",
                                            "refId":  "A"
                                        }
                                    ],
@@ -68,7 +68,7 @@
                    },
                    {
                        "id":  3,
-                       "title":  "Database Query Latency P95",
+                       "title":  "DB 쿼리 지연시간(P95)",
                        "type":  "timeseries",
                        "datasource":  {
                                           "type":  "prometheus",
@@ -83,7 +83,7 @@
                        "targets":  [
                                        {
                                            "expr":  "histogram_quantile(0.95, sum by (job, le) (rate(django_db_query_duration_seconds_bucket{job=~\"linkticket-main|linkticket-booking\"}[5m])))",
-                                           "legendFormat":  "{{job}}",
+                                           "legendFormat":  "작업: {{job}}",
                                            "refId":  "A"
                                        }
                                    ],
@@ -98,7 +98,7 @@
                    },
                    {
                        "id":  4,
-                       "title":  "HTTP Response Status Rate",
+                       "title":  "HTTP 응답 상태별 발생률",
                        "type":  "timeseries",
                        "datasource":  {
                                           "type":  "prometheus",
@@ -113,36 +113,29 @@
                        "targets":  [
                                        {
                                            "expr":  "sum by (app, status) (rate(django_http_responses_total_by_status_total{namespace=\"linkticket\"}[5m]))",
-                                           "legendFormat":  "{{app}} - {{status}}",
+                                           "legendFormat":  "서비스: {{app}} - 상태: {{status}}",
                                            "refId":  "A"
                                        }
                                    ]
                    },
                    {
                        "id":  5,
-                       "title":  "Seat Hold Rate",
-                       "type":  "timeseries",
-                       "datasource":  {
-                                          "type":  "prometheus",
-                                          "uid":  "prometheus"
-                                      },
+                       "title":  "좌석 선점률 - 메트릭 미계측",
+                       "type":  "text",
                        "gridPos":  {
                                        "h":  8,
                                        "w":  12,
                                        "x":  0,
                                        "y":  16
                                    },
-                       "targets":  [
-                                       {
-                                           "expr":  "sum by (job) (rate(linkticket_seat_hold_total[5m]))",
-                                           "legendFormat":  "{{job}}",
-                                           "refId":  "A"
-                                       }
-                                   ]
+                       "options":  {
+                                       "content":  "### 좌석 선점률 - 메트릭 미계측\n\n현재 애플리케이션에는 `linkticket_seat_hold_total` 메트릭이 계측되어 있지 않습니다.\n\n따라서 좌석 선점률 데이터는 수집되지 않고 있으며, 해당 기능의 메트릭 계측을 추가해야 모니터링할 수 있습니다.",
+                                       "mode":  "markdown"
+                                   }
                    },
                    {
                        "id":  6,
-                       "title":  "HTTP 5xx Error Rate",
+                       "title":  "HTTP 5xx 오류 발생률",
                        "type":  "timeseries",
                        "datasource":  {
                                           "type":  "prometheus",
@@ -157,14 +150,14 @@
                        "targets":  [
                                        {
                                            "expr":  "sum by (app) (rate(django_http_responses_total_by_status_total{namespace=\"linkticket\",status=~\"5..\"}[5m])) or on() vector(0)",
-                                           "legendFormat":  "{{app}}",
+                                           "legendFormat":  "서비스: {{app}}",
                                            "refId":  "A"
                                        }
                                    ]
                    },
                    {
                        "id":  7,
-                       "title":  "Application Target Availability",
+                       "title":  "애플리케이션 대상 가용성",
                        "type":  "stat",
                        "datasource":  {
                                           "type":  "prometheus",
@@ -179,7 +172,7 @@
                        "targets":  [
                                        {
                                            "expr":  "min by (job) (up{job=~\"linkticket-main|linkticket-booking\"})",
-                                           "legendFormat":  "{{job}}",
+                                           "legendFormat":  "작업: {{job}}",
                                            "refId":  "A"
                                        }
                                    ],
@@ -239,14 +232,14 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "Pod CPU Usage",
+                       "title":  "파드 CPU 사용량",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "{{pod}}",
+                                           "legendFormat":  "파드: {{pod}}",
                                            "expr":  "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"linkticket\",pod=~\"linkticket-(main|booking).*\",container!=\"\",image!=\"\"}[5m]))",
                                            "refId":  "A"
                                        }
@@ -283,14 +276,14 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "Pod Memory Usage",
+                       "title":  "파드 메모리 사용량",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "{{pod}}",
+                                           "legendFormat":  "파드: {{pod}}",
                                            "expr":  "sum by (pod) (container_memory_working_set_bytes{namespace=\"linkticket\",pod=~\"linkticket-(main|booking).*\",container!=\"\",image!=\"\"})",
                                            "refId":  "A"
                                        }
@@ -327,14 +320,14 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "Pod Container Restarts (1h)",
+                       "title":  "최근 1시간 파드 컨테이너 재시작 횟수",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "{{pod}}",
+                                           "legendFormat":  "파드: {{pod}}",
                                            "expr":  "sum by (pod) (increase(kube_pod_container_status_restarts_total{namespace=\"linkticket\",pod=~\"linkticket-(main|booking).*\"}[1h]))",
                                            "refId":  "A"
                                        }
@@ -371,14 +364,14 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "Pod Ready Status",
+                       "title":  "파드 준비 상태",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "{{pod}}",
+                                           "legendFormat":  "파드: {{pod}}",
                                            "expr":  "max by (pod) (kube_pod_status_ready{namespace=\"linkticket\",pod=~\"linkticket-(main|booking).*\",condition=\"true\"})",
                                            "refId":  "A"
                                        }
@@ -411,41 +404,11 @@
                                        "h":  8,
                                        "x":  0
                                    },
-                       "datasource":  {
-                                          "type":  "prometheus",
-                                          "uid":  "prometheus"
-                                      },
-                       "title":  "HPA Current / Desired Replicas",
-                       "targets":  [
-                                       {
-                                           "datasource":  {
-                                                              "type":  "prometheus",
-                                                              "uid":  "prometheus"
-                                                          },
-                                           "legendFormat":  "{{horizontalpodautoscaler}} Current",
-                                           "expr":  "kube_horizontalpodautoscaler_status_current_replicas{namespace=\"linkticket\"}",
-                                           "refId":  "A"
-                                       },
-                                       {
-                                           "datasource":  {
-                                                              "type":  "prometheus",
-                                                              "uid":  "prometheus"
-                                                          },
-                                           "legendFormat":  "{{horizontalpodautoscaler}} Desired",
-                                           "expr":  "kube_horizontalpodautoscaler_status_desired_replicas{namespace=\"linkticket\"}",
-                                           "refId":  "B"
-                                       }
-                                   ],
-                       "type":  "timeseries",
+                       "title":  "HPA 미구성",
+                       "type":  "text",
                        "options":  {
-                                       "legend":  {
-                                                      "placement":  "bottom",
-                                                      "displayMode":  "list"
-                                                  },
-                                       "tooltip":  {
-                                                       "sort":  "desc",
-                                                       "mode":  "multi"
-                                                   }
+                                       "content":  "### HPA 미구성\n\n현재 linkticket 네임스페이스에는 HorizontalPodAutoscaler 리소스가 없습니다.\n\n현재 애플리케이션은 HPA를 통한 자동 수평 확장을 사용하지 않습니다.",
+                                       "mode":  "markdown"
                                    }
                    },
                    {
@@ -468,14 +431,14 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "Node CPU Usage",
+                       "title":  "노드 CPU 사용률",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "{{instance}}",
+                                           "legendFormat":  "노드: {{instance}}",
                                            "expr":  "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])))",
                                            "refId":  "A"
                                        }
@@ -512,14 +475,14 @@
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
                                       },
-                       "title":  "Node Memory Usage",
+                       "title":  "노드 메모리 사용률",
                        "targets":  [
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
                                                               "uid":  "prometheus"
                                                           },
-                                           "legendFormat":  "{{instance}}",
+                                           "legendFormat":  "노드: {{instance}}",
                                            "expr":  "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
                                            "refId":  "A"
                                        }

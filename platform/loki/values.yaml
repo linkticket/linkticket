@@ -1,4 +1,4 @@
-﻿deploymentMode: Monolithic
+﻿deploymentMode: SingleBinary
 
 loki:
   auth_enabled: false
@@ -49,15 +49,6 @@ singleBinary:
       cpu: 500m
       memory: 512Mi
 
-  nodeSelector:
-    topology.kubernetes.io/zone: ap-northeast-2a
-    workload: monitoring
-
-  tolerations:
-    - key: dedicated
-      operator: Equal
-      value: monitoring
-      effect: NoSchedule
 gateway:
   enabled: false
 
